@@ -39,6 +39,27 @@ export const REPLIQUES = {
   telepathie: [
     'Une seule pensée pour deux cerveaux. Pour certains, ça fera une moyenne !', 'On se connecte à son équipier, et on répond PAREIL. Sans parler, {a}, je te vois !', 'Télépathie ! {a} et {b}, montrez-nous ce joli vide en commun !',
   ],
+  aveugle: [
+    'On coupe l\'halogène ! {a} n\'y voit plus rien, et les autres retiennent leur souffle !', '{a}, mets le bandeau et tends les bras ! Non, ça c\'est la lampe !', 'Plus de lumière à L\'Alogène ! {a} cherche, les autres se font tout petits !',
+  ],
+  pistolets: [
+    'On vide ses poches… et on REMPLIT ses pistolets ! Un seul debout à la fin !', 'Pistolets à mousse, caisses surprises, et zéro amitié ! C\'est parti !', 'Tout le monde contre tout le monde ! Je n\'ai fouillé personne à l\'entrée, exprès !',
+  ],
+  sumo: ['Le comptoir est à VOUS ! Pousse, charge, et regarde où tu mets les pieds !', 'Sumo de comptoir ! La table rétrécit, votre dignité aussi !', 'On monte sur la table ! D\'habitude je l\'interdis, profitez !'],
+  videur: ['{a}, ce soir tu prends MA place ! Personne n\'entre, compris ?', 'Le plus beau métier du monde ! {a} aux portes, les resquilleurs en face !', '{a} garde l\'entrée. Je regarde, je note, et je souris !'],
+  braquage: ['On braque mes FÛTS ?! Bon. Que la meilleure équipe gagne !', '{a} et {b} contre les autres voleurs ! Rapportez les fûts, et discrètement !', 'Un fût volé, c\'est un fût gagné ! Je n\'ai rien vu, j\'ai des lunettes !'],
+  refoule: ['Pas ce soir, {a} ! {b} a l\'œil !', '{a}, retour au trottoir ! La file, c\'est derrière !', '{b} bloque {a} ! J\'ai la larme à l\'œil, quel talent !'],
+  entre: ['{a} est à l\'intérieur ! Mais par où ?!', 'Et {a} se faufile comme un courant d\'air !'],
+  chute: ['{b} éjecte {a} ! Essuie la table en partant !', '{a} vole ! {b}, tu ramasses !', 'Plouf, {a} ! {b} fait le ménage !'],
+  seulchute: ['{a} tombe sans l\'aide de personne ! Du grand art !'],
+  butin: ['{a} rapporte un fût ! Le bar est entre de bonnes mains !', 'Un fût de plus pour {a} ! Pose, et repars !'],
+  lache: ['{b} fait lâcher {a} ! On ne court pas avec du matériel !', 'Oups, {a} a tout lâché ! Merci {b} !'],
+  attrape: ['{b} attrape {a} ! Dans le noir, et du premier coup !', 'TOUCHÉ ! {a}, il fallait respirer moins fort !', '{a}, la cachette était pourtant excellente. Enfin, non !'],
+  atchoum: ['ATCHOUM ! {a}, à tes souhaits, et bon courage !', 'Qui a éternué ? {a} ! Quelle discrétion !'],
+  ko: ['{b} sort {a} ! Direction le vestiaire !', '{a} au tapis ! {b} n\'a même pas cligné des yeux !', 'Et PAF, {a} ! {b}, range ça, on t\'a vu !'],
+  brule: ['{a} traîne hors de la zone ! La règle était pourtant écrite en ROUGE !'],
+  bonus: ['{a} ouvre une caisse ! C\'est Noël à L\'Alogène !', 'Oh, {a} se sert ! Fais comme chez toi !'],
+  zone: ['On ferme la piste ! Tout le monde AU MILIEU !', 'La zone rétrécit ! Serrez-vous, faites comme au comptoir !'],
   seul: ['{a} contre le reste du monde ! Personne ne viendra t\'aider !', '{a}, te voilà en solo ! Comme moi à la porte un lundi soir !', 'La roue a parlé : {a}, tu joues sans filet !'],
   // Pendant le jeu
   touche: [
@@ -95,12 +116,6 @@ export const REPLIQUES = {
     'Baissez l\'halogène… {a}, le CUL SEC DORÉ a flashé sur toi ! Petit verre, hein !',
     'Tournée du patron ! {a}, CUL SEC DORÉ ! Un tout petit verre, et rien de fort !',
   ],
-  eau: [
-    'PAUSE EAU ! C\'est la règle de la maison, et la maison, c\'est moi !',
-    'Tout le monde à l\'eau ! Un grand verre, c\'est Kader qui offre. Enfin, le robinet !',
-    'Page de publicité : l\'EAU ! Ça ne pique pas, et demain tu me diras merci !',
-  ],
-  hydrate: ['{a}, ça commence à compter ! Un petit verre d\'eau entre deux, promis ?', '{a}, la prochaine, tu peux la passer ! Même Kader fait des pauses !'],
   finale: [
     'Dernière manche ! Après ça, je rallume la lumière et on voit vos têtes !',
     'ULTIME manche avant la fermeture de L\'Alogène !',
@@ -135,7 +150,7 @@ export const TELEPATHIE = [
 // [clé de statistique, minimum, titre, phrase]
 export const TITRES = [
   ['faux', 2, 'Gâchette Folle', 'Tire d\'abord, lit après'], ['voix', 3, 'Ennemi Public n° 1', 'Balance officielle du groupe'], ['creme', 3, 'Tarte Humaine', 'A tout pris en pleine face'], ['bombe', 2, 'Démineur du Dimanche', 'S\'assoit toujours sur la bombe'],
-  ['donne', 3, 'Barman Sadique', 'Très généreux avec le verre des autres'], ['tape', 150, 'Pouces en Feu', 'Le téléphone a porté plainte'], ['ment', 1, 'Menteur en Série', 'Ne lui achetez pas de voiture'], ['bu', 7, 'Gosier en Or', 'A soutenu l\'économie locale'], ['pts', 4, 'Star du Plateau', 'Kader est jaloux'],
+  ['vol', 3, 'Cerveau du Braquage', 'Repart toujours avec un fût'], ['tir', 2, 'Cow-boy du Comptoir', 'Tire plus vite que sa soif'], ['pris', 2, 'Discrétion Zéro', 'Se cache comme un sapin de Noël'], ['donne', 3, 'Barman Sadique', 'Très généreux avec le verre des autres'], ['tape', 150, 'Pouces en Feu', 'Le téléphone a porté plainte'], ['ment', 1, 'Menteur en Série', 'Ne lui achetez pas de voiture'], ['bu', 7, 'Gosier en Or', 'A soutenu l\'économie locale'], ['pts', 4, 'Star du Plateau', 'Kader est jaloux'],
 ];
 export const TITRES_SOFT = ['Capitaine Clair', 'Se souviendra de tout demain'], TITRES_FIN = [['Chameau du Désert', 'A traversé la soirée au sec'], ['Meuble de Luxe', 'Discret mais décoratif'], ['Mystère Ambulant', 'Personne n\'a compris sa stratégie'], ['Figurant Oscarisé', 'Était là, promis']];
 export const BOTS = ['Baby Jo', 'Chatounette', 'Giga Chad', 'Poire', 'Testo'];
