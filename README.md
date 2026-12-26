@@ -1,0 +1,23 @@
+# Tournée Générale !
+
+Jeu télé d'ambiance pour 4 adultes, chacun sur son téléphone, dans la même pièce. Présenté par Jacky Paillettes. Tout se joue aussi sans alcool.
+
+Le site publié est à la racine. Le code est dans `source/` ; les chemins ci-dessous partent de là.
+
+- `src/textes.js` : **tous les textes** : nom du jeu, nom du présentateur, répliques, questions, titres
+- `src/minijeux.js` : les règles des 6 mini-jeux (un bloc par jeu ; en ajouter un l'ajoute aussi à la roue)
+- `src/jeu.js` : le déroulement (roue, manches, gorgées, cul sec, pauses eau, podium) ; durées et limites en haut du fichier
+- `src/modeles.js`, `src/rendu.js` : personnages, plateau et effets 3D (three.js)
+- `src/sons.js` : bruitages et voix de Jacky (voix française du téléphone)
+- `src/net.js` : liaison entre téléphones (WebRTC, sinon deux relais MQTT publics)
+- `src/main.js` : écrans, commandes, salon
+
+`npm install`, puis `node build.mjs` fabrique le site à la racine et `solo/` (essai contre des bots).
+
+- `node tests/regles.mjs` : 400 parties simulées (durée, équilibre, limites de gorgées)
+- `node tests/multi.mjs` : partie à 4 téléphones simulés, plus un 5e (`MODE=relais` pour couper WebRTC)
+- `node tests/defile.mjs` : une partie entière en accéléré, tous les écrans
+- `node tests/photos.mjs dossier` : une image de chaque écran
+
+Un téléphone (l'hôte) calcule la partie et envoie tout l'état aux autres ; s'il part, un autre reprend.
+Police Lilita One (OFL), QR code par Kazuhiko Arase (MIT), three.js (MIT).

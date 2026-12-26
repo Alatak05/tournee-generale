@@ -1,0 +1,8 @@
+{
+  "name": "tournee-generale",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "test": "node tests/regles.mjs && node tests/multi.mjs" },
+  "dependencies": { "aedes": "^2.2.1", "esbuild": "^0.28.2", "playwright-core": "^1.66.1", "three": "^0.188.0", "ws": "^8.23.4" }
+}
