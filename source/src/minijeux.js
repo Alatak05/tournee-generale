@@ -6,7 +6,7 @@ export const rnd = (a, b) => a + Math.random() * (b - a), pick = l => l[Math.ran
 const ALL = [0, 1, 2, 3], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), others = i => ALL.filter(j => j !== i), fresh = (S, k, list) => { const u = S.vu[k] ||= []; if (u.length >= list.length) u.length = 0; let n; do n = Math.random() * list.length | 0; while (u.includes(n)); u.push(n); return n; };
 export const MODES = { solo: '1 contre 3', ffa: 'Chacun pour soi', duo: '2 contre 2' };
 // Terrain des tartes : x de -TX à TX, z de TZ0 (fond) à TZ1.
-export const TX = 2.3, TZ0 = -3.6, TZ1 = .9, TV = 4, VOL = .78, RAYON = .95, COFFRES = ['à gauche', 'au milieu', 'à droite'];
+export const TX = 2.3, TZ0 = -3.6, TZ1 = .9, TV = 4, VOL = .78, RAYON = 1.045, COFFRES = ['à gauche', 'au milieu', 'à droite'];
 
 export const JEUX = {
   tartes: {

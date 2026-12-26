@@ -1,6 +1,6 @@
 # Tournée Générale !
 
-Jeu télé d'ambiance pour 4 adultes, chacun sur son téléphone, dans la même pièce. Présenté par Jacky Paillettes. Tout se joue aussi sans alcool.
+Jeu télé d'ambiance pour 4 adultes, chacun sur son téléphone, dans la même pièce. Présenté par Kader, le videur souriant du bar L'Alogène. Tout se joue aussi sans alcool.
 
 Le site publié est à la racine. Le code est dans `source/` ; les chemins ci-dessous partent de là.
 
@@ -8,7 +8,7 @@ Le site publié est à la racine. Le code est dans `source/` ; les chemins ci-de
 - `src/minijeux.js` : les règles des 6 mini-jeux (un bloc par jeu ; en ajouter un l'ajoute aussi à la roue)
 - `src/jeu.js` : le déroulement (roue, manches, gorgées, cul sec, pauses eau, podium) ; durées et limites en haut du fichier
 - `src/modeles.js`, `src/rendu.js` : personnages, plateau et effets 3D (three.js)
-- `src/sons.js` : bruitages et voix de Jacky (voix française du téléphone)
+- `src/sons.js` : bruitages et voix de Kader (voix française du téléphone)
 - `src/net.js` : liaison entre téléphones (WebRTC, sinon deux relais MQTT publics)
 - `src/main.js` : écrans, commandes, salon
 

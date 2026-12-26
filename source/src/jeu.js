@@ -21,7 +21,7 @@ export class Jeu {
   // Outils donnés aux mini-jeux ; non énumérables, donc jamais envoyés sur le réseau.
   lier() { const S = this.S; for (const [k, v] of Object.entries({ ev: e => { S.evs.push([++S.evn, ...e]); if (S.evs.length > 10) S.evs.shift(); }, dit: (...a) => this.dit(...a), bot: {} })) Object.defineProperty(S, k, { value: v, enumerable: false, writable: true, configurable: true }); this.recent = {}; }
   nom(i) { return this.S.j[i].nom; }
-  // doux : réplique de jeu, sautée si Jacky vient de parler.
+  // doux : réplique de jeu, sautée si Kader vient de parler.
   dit(cle, v = {}, humeur = 'fou', doux = 0) {
     const S = this.S; if (doux && S.clock - S.ditA < 2.6) return; const l = REPLIQUES[cle], vus = this.recent[cle] ||= []; if (vus.length >= l.length) vus.splice(0, vus.length - 1); const t = pick(l.filter(x => !vus.includes(x))); vus.push(t);
     const val = { ...v }; for (const k of ['a', 'b']) if (typeof v[k] === 'number') val[k] = this.nom(v[k]); if (v.g) val.g = gorgees(v.g);
