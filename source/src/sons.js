@@ -1,9 +1,8 @@
-// Sons fabriqués à la volée et voix de Kader (synthèse vocale du téléphone).
+// Bruitages fabriqués à la volée. Kader ne parle que dans ses bulles : pas de voix.
 let ac, bruit; const range = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
-export const son = { sons: range.get('tgSons') !== '0', voix: false, parle: false };
+export const son = { sons: range.get('tgSons') !== '0' };
 export function reveille() {
   try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); } catch {}
-  if (!son.pret && window.speechSynthesis) { son.pret = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch {} } // l'iPhone exige un premier appel pendant un toucher
 }
 addEventListener('pointerdown', reveille, true); addEventListener('click', reveille, true);
 function note(f, t = .15, type = 'triangle', v = .1, to = f, q = 0) { if (!son.sons || ac?.state !== 'running') return; const n = ac.currentTime + q, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, n); o.frequency.exponentialRampToValueAtTime(Math.max(30, to), n + t); g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.0008, n + t); o.connect(g).connect(ac.destination); o.start(n); o.stop(n + t); }
@@ -15,11 +14,6 @@ export const joue = k => ({
   boo: () => { note(180, .9, 'sawtooth', .05, 120); note(186, .9, 'sawtooth', .05, 116); }, trombone: () => [[311, 0], [294, .28], [277, .56], [262, .84]].forEach(([f, q], i) => note(f, i === 3 ? .8 : .26, 'sawtooth', .06, i === 3 ? 235 : f, q)), tambour: () => { for (let i = 0; i < 44; i++) note(120, .05, 'triangle', .07 + i * .003, 80, i * .05); }, boum: () => { note(120, .9, 'sine', .45, 30); souffle(.9, .4, 300); },
   gong: () => { note(880, .3, 'square', .08, 880); note(1320, .35, 'square', .06, 1320); }, faux: () => note(140, .4, 'sawtooth', .1, 90), compte: () => [0, 1, 2].forEach(i => note(440, .15, 'square', .06, 440, i)), go: () => note(880, .4, 'square', .08, 880), glou: () => { for (let i = 0; i < 3; i++) note(260 + i * 40, .11, 'sine', .22, 420 + i * 50, i * .17); }, or: () => { for (let i = 0; i < 4; i++) { note(660, .22, 'square', .06, 990, i * .4); note(990, .2, 'square', .06, 660, i * .4 + .2); } }, victoire: () => { air([523, 523, 523, 659, 784, 0, 659, 784, 1046], .13, 'square', .06); joue('foule'); }, offre: () => air([660, 880], .08), arrive: () => air([520, 780], .08), seconde: () => note(700, .06, 'square', .05), tape: () => note(300, .04, 'square', .025, 200),
 })[k]?.();
-// La voix : on garde la meilleure voix française du téléphone, un peu grave et enjouée.
-const choix = () => { const l = speechSynthesis.getVoices().filter(v => /^fr/i.test(v.lang)), note = v => (/FR/i.test(v.lang) ? 4 : 0) + (/thomas|nicolas|henri|paul|daniel|claude|male/i.test(v.name) ? 3 : 0) + (/premium|enhanced|natural|google|améliorée/i.test(v.name) ? 2 : 0) + (/compact|eloquence|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley/i.test(v.name) ? -5 : 0); return l.sort((a, b) => note(b) - note(a))[0]; };
-let fin = 0; export const parleEncore = () => performance.now() < fin;
-export function dis(t) {
-  fin = performance.now() + Math.min(7000, 700 + t.length * 58); if (!son.voix || !window.speechSynthesis || document.hidden) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[«»]/g, '').replace(/\b[A-ZÀÂÉÈÊÎÔÛÇ' ]{4,}\b/g, m => m.toLowerCase())); u.lang = 'fr-FR'; const v = choix(); if (v) u.voice = v; u.rate = 1.12; u.pitch = .82; const moi = dis.u = u; u.onend = () => { if (dis.u === moi) fin = 0; }; setTimeout(() => { if (dis.u === moi) speechSynthesis.speak(u); }, 40); } catch {}
-}
-export const tais = () => { try { speechSynthesis?.cancel(); } catch {} };
-export const regle = (k, v) => { son[k] = v; if (k === 'sons') range.set('tgSons', v ? '1' : '0'); else if (!v) tais(); };
+// Durée pendant laquelle Kader remue les lèvres, selon la longueur de la bulle.
+let fin = 0; export const parleEncore = () => performance.now() < fin, dis = t => { fin = performance.now() + Math.min(5000, 500 + t.length * 45); }, tais = () => { fin = 0; };
+export const regle = v => { son.sons = v; range.set('tgSons', v ? '1' : '0'); };

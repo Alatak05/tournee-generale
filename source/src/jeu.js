@@ -66,7 +66,7 @@ export class Jeu {
     const S = this.S; S.clock += dt; if (S.ph === 'podium') { if (S.left > 9000 && S.left - dt * 1 < 9992) { this.dit('aurevoir'); S.left = 8000; } else if (S.left > 9000) S.left -= dt; return; }
     S.left -= dt; for (const i of ALL) if (!this.humain(i)) this.robot(i, dt);
     if (S.ph === 'jeu') { const J = JEUX[S.jeu], fini = J.tick(S, dt); if (fini || S.left <= 0) this.bilan(); return; }
-    if (S.ph === 'boire') { if (ALL.every(i => !(S.du[i] || S.or === i) || S.fait[i])) S.left = Math.min(S.left, 1.6); if (S.left <= 0) { for (const i of ALL) if ((S.du[i] || S.or === i) && !S.fait[i]) S.fait[i] = 2; this.suite(); } return; }
+    if (S.ph === 'boire') { if (ALL.every(i => !(S.du[i] || S.or === i) || S.fait[i])) S.left = Math.min(S.left, S.fait.includes(1) ? 4.6 : 1.6); if (S.left <= 0) { for (const i of ALL) if ((S.du[i] || S.or === i) && !S.fait[i]) S.fait[i] = 2; this.suite(); } return; }
     if ((S.ph === 'regle' || S.ph === 'eau') && this.tousPrets()) S.left = Math.min(S.left, .3);
     if (S.left > 0) return;
     if (S.ph === 'bienvenue' || S.ph === 'eau') this.manche(); else if (S.ph === 'roue') this.regle(); else if (S.ph === 'regle') { this.va('compte'); JEUX[S.jeu].init(S); S.ev(['compte']); } else if (S.ph === 'compte') { this.va('jeu', JEUX[S.jeu].duree); S.ev(['go']); }
