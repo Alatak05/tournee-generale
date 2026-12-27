@@ -64,18 +64,18 @@ export const JEUX = {
 
   aveugle: {
     nom: 'Dans le noir', court: 'NOIR', mode: 'solo', duree: 38, vif: true,
-    regle: (S, i) => i === S.seul ? 'Tu ne vois rien ! Glisse ton doigt pour marcher, suis les ronds de bruit et touche les trois autres.' : 'Ne te fais pas toucher ! Courir fait du bruit. Rester immobile, non… sauf si tu éternues.',
-    init(S) { const m = S.mg = { x: [0, 0, 0, 0], z: [0, 0, 0, 0], v: [1, 1, 1, 1], at: 4 }; m.z[S.seul] = AC; const c = shuffle([[-2.2, -3.8], [2.2, -4], [-2.2, 1.8], [2.3, 2.1], [0, -4]]); others(S.seul).forEach((i, k) => { [m.x[i], m.z[i]] = c[k]; }); S.bot = {}; },
-    vitesse: (S, i) => !S.mg.v[i] ? 0 : i === S.seul ? 2.5 : 3.1,
+    regle: (S, i) => i === S.seul ? 'Tu ne vois rien ! Glisse ton doigt pour marcher, suis les atchoum et touche les trois autres.' : 'Ne te fais pas toucher ! Toutes les 5 secondes, quelqu\'un éternue et se fait repérer : bouge vite !',
+    init(S) { const m = S.mg = { x: [0, 0, 0, 0], z: [0, 0, 0, 0], v: [1, 1, 1, 1], at: 5 }; m.z[S.seul] = AC; const c = shuffle([[-2.2, -3.8], [2.2, -4], [-2.2, 1.8], [2.3, 2.1], [0, -4]]); others(S.seul).forEach((i, k) => { [m.x[i], m.z[i]] = c[k]; }); S.bot = {}; },
+    vitesse: (S, i) => !S.mg.v[i] ? 0 : i === S.seul ? 2.75 : 3.1,
     entree(S, i, c) { if (S.mg.v[i]) place(S, i, c); },
     tick(S, dt) {
-      const m = S.mg, s = S.seul; for (const i of others(s)) { if (!m.v[i]) continue; const h = S.bot['h' + i] ||= { x: m.x[i], z: m.z[i], d: .5 }; h.d += Math.hypot(m.x[i] - h.x, m.z[i] - h.z); h.x = m.x[i]; h.z = m.z[i]; if (h.d > 1.9) { h.d = 0; this.bruit(S, i, 0); } if (Math.hypot(m.x[i] - m.x[s], m.z[i] - m.z[s]) < .7) { m.v[i] = 0; S.j[i].s.pris++; S.ev(['pris', i, m.x[i], m.z[i]]); S.dit('attrape', { a: i, b: s }, 'rire', 1); } }
-      if ((m.at -= dt) <= 0) { m.at = S.left < 12 ? 2 : 3.4; const l = others(s).filter(i => m.v[i]); if (l.length) { const i = pick(l); this.bruit(S, i, 1); if (Math.random() < .35) S.dit('atchoum', { a: i }, 'rire', 1); } } return others(s).every(i => !m.v[i]);
+      const m = S.mg, s = S.seul; for (const i of others(s)) { if (!m.v[i]) continue; if (Math.hypot(m.x[i] - m.x[s], m.z[i] - m.z[s]) < .7) { m.v[i] = 0; S.j[i].s.pris++; S.ev(['pris', i, m.x[i], m.z[i]]); S.dit('attrape', { a: i, b: s }, 'rire', 1); } }
+      if ((m.at -= dt) <= 0) { m.at = 5; const l = others(s).filter(i => m.v[i]); if (l.length) { const i = pick(l); this.eternue(S, i); if (Math.random() < .35) S.dit('atchoum', { a: i }, 'rire', 1); } } return others(s).every(i => !m.v[i]);
     },
-    bruit(S, i, fort) { const m = S.mg, x = +(m.x[i] + rnd(-.45, .45)).toFixed(2), z = +(m.z[i] + rnd(-.45, .45)).toFixed(2); S.bot.son = [x, z]; if (fort && S.bot[i]) S.bot[i].fuit = .5; S.ev(['bruit', i, x, z, fort]); }, // le rond n'est jamais tout à fait précis
+    eternue(S, i) { const m = S.mg, x = +(m.x[i] + rnd(-.45, .45)).toFixed(2), z = +(m.z[i] + rnd(-.45, .45)).toFixed(2); S.bot.son = [x, z]; if (S.bot[i]) S.bot[i].fuit = .5; S.ev(['atchoum', i, x, z]); }, // le rond n'est jamais tout à fait précis
     bot(S, i, dt) {
       const m = S.mg, b = S.bot[i] ||= { x: m.x[i], z: m.z[i], t: rnd(1, 2), peur: 1.6 }; b.t -= dt; if (!m.v[i]) return;
-      if (i === S.seul) { if (S.bot.son) { b.x = S.bot.son[0] + rnd(-.3, .3); b.z = S.bot.son[1] + rnd(-.3, .3); S.bot.son = null; b.t = 1.6; } if (b.t < 0) { b.t = rnd(1, 1.8); b.x = rnd(-AX, AX); b.z = rnd(AZ0, AZ1); } vaVers(S, i, b.x, b.z, 2.3 * dt); return; }
+      if (i === S.seul) { if (S.bot.son) { b.x = S.bot.son[0] + rnd(-.3, .3); b.z = S.bot.son[1] + rnd(-.3, .3); S.bot.son = null; b.t = 1.6; } if (b.t < 0) { b.t = rnd(1, 1.8); b.x = rnd(-AX, AX); b.z = rnd(AZ0, AZ1); } vaVers(S, i, b.x, b.z, 2.53 * dt); return; }
       const sx = m.x[S.seul], sz = m.z[S.seul], d = Math.hypot(m.x[i] - sx, m.z[i] - sz); if (b.fuit > 0 && (b.fuit -= dt) <= 0) b.t = -1; if (b.t < 0 && (d < b.peur || b.fuit < 0)) { b.fuit = 0; b.t = rnd(.25, .6); b.peur = rnd(.85, 1.9); let best = -99; for (let k = 0; k < 10; k++) { const an = k * .628 + rnd(0, .6), p = cale('aveugle', { x: m.x[i] + Math.cos(an) * 1.7, z: m.z[i] + Math.sin(an) * 1.7 }), q = Math.hypot(p.x - sx, p.z - sz) + Math.hypot((p.x + m.x[i]) / 2 - sx, (p.z + m.z[i]) / 2 - sz) - Math.max(0, Math.hypot(p.x, p.z - AC) - 2.3) * .5; if (q > best) { best = q; b.x = p.x; b.z = p.z; } } } vaVers(S, i, b.x, b.z, 2.9 * dt);
     },
     fin(S) { const o = others(S.seul), vifs = o.filter(i => S.mg.v[i]); return vifs.length ? { perd: { [S.seul]: vifs.length }, gagne: vifs } : { perd: Object.fromEntries(o.map(i => [i, 2])), gagne: [S.seul], net: 1 }; },
