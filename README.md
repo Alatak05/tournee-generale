@@ -12,6 +12,8 @@ Le site publié est à la racine. Le code est dans `source/` ; les chemins ci-de
 - `src/net.js` : liaison entre téléphones (WebRTC, sinon deux relais MQTT publics)
 - `src/main.js` : écrans, commandes, salon
 
+`node icone.mjs` redessine l'icône d'application (`src/icones/`).
+
 `npm install`, puis `node build.mjs` fabrique le site à la racine et `solo/` (essai contre des bots).
 
 - `node tests/regles.mjs` : 400 parties simulées (durée, équilibre, limites de gorgées)
