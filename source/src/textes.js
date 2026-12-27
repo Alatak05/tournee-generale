@@ -112,9 +112,13 @@ export const REPLIQUES = {
   ],
   soft: ['{a} trinque sans alcool, et demain matin, qui rira ? {a} !', '{a} au jus, la tête claire : le plus dangereux de la soirée !', 'Santé {a} ! Sans alcool, mais pas sans panache !'],
   culsec: [
-    'STOP ! ON COUPE LA MUSIQUE ! C\'est le CUL SEC DORÉ, et il est pour {a} !',
-    'Baissez l\'halogène… {a}, le CUL SEC DORÉ a flashé sur toi ! Petit verre, hein !',
-    'Tournée du patron ! {a}, CUL SEC DORÉ ! Un tout petit verre, et rien de fort !',
+    'STOP ! Avant le podium : {a} a le moins de points, donc CUL SEC DORÉ ! Petit verre, hein !',
+    'Baissez l\'halogène… Tout en bas du classement : {a} ! Le CUL SEC DORÉ, c\'est pour toi !',
+    'La maison n\'oublie pas les derniers ! {a}, CUL SEC DORÉ ! Un tout petit verre, et rien de fort !',
+  ],
+  culsecs: [
+    'Égalité tout en bas ! {a} : CUL SEC DORÉ, tous ensemble ! Petits verres, hein !',
+    'La dernière place se partage : {a} ! Alors le CUL SEC DORÉ aussi !',
   ],
   finale: [
     'Dernière manche ! Après ça, je rallume la lumière et on voit vos têtes !',
