@@ -45,6 +45,9 @@ export const REPLIQUES = {
   pistolets: [
     'On vide ses poches… et on REMPLIT ses pistolets ! Un seul debout à la fin !', 'Pistolets à mousse, caisses surprises, et zéro amitié ! C\'est parti !', 'Tout le monde contre tout le monde ! Je n\'ai fouillé personne à l\'entrée, exprès !',
   ],
+  pinte: ['À vos pompes ! Je veux des pintes PARFAITES, comme si c\'était pour moi !', 'Une pinte, un trait, zéro excuse ! Et on ne lèche pas le comptoir !', 'Atelier barman ! {a}, montre-leur que tu as raté ta vocation !'],
+  deborde: ['{a} inonde le comptoir ! Une serpillière, vite !', 'ÇA DÉBORDE chez {a} ! La maison ne rembourse pas !', '{a} a confondu la pinte et la piscine !', 'STOP, {a} ! Trop tard… Le carrelage a déjà bu !'],
+  parfaite: ['PINTE PARFAITE ! {a}, tu commences lundi !', 'Pile sur le trait, {a} ! J\'ai la larme à l\'œil derrière mes lunettes !', '{a} verse comme un robinet suisse ! Magnifique !'],
   sumo: ['Le comptoir est à VOUS ! Pousse, charge, et regarde où tu mets les pieds !', 'Sumo de comptoir ! La table rétrécit, votre dignité aussi !', 'On monte sur la table ! D\'habitude je l\'interdis, profitez !'],
   videur: ['{a}, ce soir tu prends MA place ! Personne n\'entre, compris ?', 'Le plus beau métier du monde ! {a} aux portes, les resquilleurs en face !', '{a} garde l\'entrée. Je regarde, je note, et je souris !'],
   braquage: ['On braque mes FÛTS ?! Bon. Que la meilleure équipe gagne !', '{a} et {b} contre les autres voleurs ! Rapportez les fûts, et discrètement !', 'Un fût volé, c\'est un fût gagné ! Je n\'ai rien vu, j\'ai des lunettes !'],
@@ -242,7 +245,7 @@ export const TELEPATHIE = [
 // [clé de statistique, minimum, titre, phrase]
 export const TITRES = [
   ['faux', 2, 'Gâchette Folle', 'Tire d\'abord, lit après'], ['voix', 3, 'Ennemi Public n° 1', 'Balance officielle du groupe'], ['creme', 3, 'Tarte Humaine', 'A tout pris en pleine face'], ['bombe', 2, 'Démineur du Dimanche', 'S\'assoit toujours sur la bombe'],
-  ['vol', 3, 'Cerveau du Braquage', 'Repart toujours avec un fût'], ['tir', 2, 'Cow-boy du Comptoir', 'Tire plus vite que sa soif'], ['pris', 2, 'Discrétion Zéro', 'Se cache comme un sapin de Noël'], ['donne', 3, 'Barman Sadique', 'Très généreux avec le verre des autres'], ['tape', 150, 'Pouces en Feu', 'Le téléphone a porté plainte'], ['ment', 1, 'Menteur en Série', 'Ne lui achetez pas de voiture'], ['bu', 7, 'Gosier en Or', 'A soutenu l\'économie locale'], ['pts', 4, 'Star du Plateau', 'Kader est jaloux'],
+  ['deb', 2, 'Tsunami du Comptoir', 'Verse d\'abord, éponge après'], ['vol', 3, 'Cerveau du Braquage', 'Repart toujours avec un fût'], ['tir', 2, 'Cow-boy du Comptoir', 'Tire plus vite que sa soif'], ['pris', 2, 'Discrétion Zéro', 'Se cache comme un sapin de Noël'], ['donne', 3, 'Barman Sadique', 'Très généreux avec le verre des autres'], ['tape', 150, 'Pouces en Feu', 'Le téléphone a porté plainte'], ['ment', 1, 'Menteur en Série', 'Ne lui achetez pas de voiture'], ['bu', 7, 'Gosier en Or', 'A soutenu l\'économie locale'], ['pts', 4, 'Star du Plateau', 'Kader est jaloux'],
 ];
 export const TITRES_SOFT = ['Capitaine Clair', 'Se souviendra de tout demain'], TITRES_FIN = [['Chameau du Désert', 'A traversé la soirée au sec'], ['Meuble de Luxe', 'Discret mais décoratif'], ['Mystère Ambulant', 'Personne n\'a compris sa stratégie'], ['Figurant Oscarisé', 'Était là, promis']];
 export const BOTS = ['Baby Jo', 'Chatounette', 'Giga Chad', 'Poire', 'Testo'];

@@ -12,7 +12,7 @@ function programme() {
   let modes; do modes = shuffle(['solo', 'solo', 'solo', 'solo', 'duo', 'duo', 'duo', 'ffa', 'ffa', 'ffa']); while (modes.some((m, i) => i && m === modes[i - 1]));
   const n = { solo: 0, duo: 0, ffa: 0 }; return modes.map(m => { const k = n[m]++, jeu = J[m][k % J[m].length]; return { jeu, seul: m === 'solo' ? seuls[k] : -1, eq: m === 'duo' ? paires[k] : null }; });
 }
-const stats = () => ({ bu: 0, donne: 0, passe: 0, faux: 0, voix: 0, creme: 0, bombe: 0, tape: 0, ment: 0, tir: 0, pris: 0, vol: 0, pts: 0 });
+const stats = () => ({ bu: 0, donne: 0, passe: 0, faux: 0, voix: 0, creme: 0, bombe: 0, tape: 0, ment: 0, tir: 0, pris: 0, vol: 0, deb: 0, pts: 0 });
 const joueur = p => ({ pid: p.pid, nom: p.nom, perso: p.perso, bot: p.bot ? 1 : 0, parti: 0, soft: p.soft ? 1 : 0, cul: 0, ack: 0, pret: 0, s: stats() });
 
 export class Jeu {

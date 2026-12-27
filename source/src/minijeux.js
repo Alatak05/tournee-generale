@@ -119,6 +119,24 @@ export const JEUX = {
     fin: S => classement(S.mg.pts),
   },
 
+  pinte: {
+    nom: 'La pinte parfaite', court: 'PINTE', mode: 'ffa', duree: 48,
+    regle: () => 'Garde le doigt appuyé pour verser, lâche pile sur le trait. Un seul essai par pinte, et si ça déborde, tu bois !',
+    init(S) { S.mg = { n: 0, pts: [0, 0, 0, 0], deb: [0, 0, 0, 0] }; this.pinte(S); },
+    // c : le trait à atteindre ; d : secondes pour remplir la pinte ; o : chope opaque, on ne voit que le fond.
+    pinte(S) { const m = S.mg; m.v = [null, null, null, null]; m.c = +rnd(.6, .9).toFixed(3); m.d = [3.4, 2, 2.8][m.n]; m.o = m.n === 2 ? 1 : 0; m.e = 'verse'; m.t = 10; m.der = null; S.bot = {}; },
+    // Chaque téléphone mesure lui-même ce qu'il a versé : la connexion ne compte pas.
+    action(S, i, a) { const m = S.mg, v = +a.v; if (a.k !== 'p' || a.n !== m.n || m.e !== 'verse' || m.v[i] !== null || !(v >= 0)) return; m.v[i] = Math.min(1, v); if (v >= 1) { m.deb[i]++; S.j[i].s.deb++; S.ev(['deborde', i]); S.dit('deborde', { a: i }, 'rire', 1); } else S.ev(['pose', i]); },
+    ecart: (m, i) => m.v[i] >= 1 ? 9 : Math.abs(m.v[i] - m.c),
+    tick(S, dt) {
+      const m = S.mg; m.t -= dt; if (m.e === 'verse' && m.v.every(v => v !== null)) m.t = Math.min(m.t, .7); if (m.t > 0) return;
+      if (m.e === 'verse') { m.v = m.v.map(v => v ?? 0); m.der = [...ALL].sort((a, b) => this.ecart(m, a) - this.ecart(m, b)); m.der.forEach((i, k) => { if (m.v[i] > 0 && m.v[i] < 1) m.pts[i] += 3 - k; }); m.e = 'bilan'; m.t = 4; const g = m.der[0]; S.ev(['tournee', g]); if (this.ecart(m, g) < .012) S.dit('parfaite', { a: g }, 'fou', 1); }
+      else { if (++m.n >= 3) return true; this.pinte(S); }
+    },
+    bot(S, i, dt) { const m = S.mg, b = S.bot[i] ||= { t: rnd(.8, 3) + m.c * m.d, v: m.c + (rnd(-1, 1) + rnd(-1, 1)) * [.07, .1, .13][m.n] }; if (m.e === 'verse' && m.v[i] === null && (b.t -= dt) < 0) this.action(S, i, { k: 'p', n: m.n, v: Math.max(.05, b.v) }); },
+    fin(S) { const m = S.mg, R = classement(m.pts); ALL.forEach(i => { if (m.deb[i]) R.perd[i] = Math.min(3, (R.perd[i] || 0) + m.deb[i]); }); return R; },
+  },
+
   vote: {
     nom: 'Balance ton pote', court: 'VOTE', mode: 'ffa', duree: 60,
     regle: () => 'Qui est le plus capable de… ? Vote en secret. Le plus voté boit !',
