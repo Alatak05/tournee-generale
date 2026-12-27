@@ -54,7 +54,7 @@ export const JEUX = {
     tick(S, dt) {
       const m = S.mg; m.t -= dt;
       if (m.e === 'cache' && m.t <= 0) this.action(S, S.seul, { k: 'b', n: Math.random() * 3 | 0 });
-      else if (m.e === 'choix') { if (!m.tic && m.t < 4) { m.tic = 1; S.dit('tique', {}, 'choc', 1); } if (m.t <= 0) { for (const i of others(S.seul)) if (m.c[i] < 0) m.c[i] = Math.random() * 3 | 0; m.e = 'suspense'; m.t = 2.2; S.ev(['tambour']); } }
+      else if (m.e === 'choix') { if (!m.tic && m.t < 4) { m.tic = 1; S.dit('tique', {}, 'choc'); } if (m.t <= 0) { for (const i of others(S.seul)) if (m.c[i] < 0) m.c[i] = Math.random() * 3 | 0; m.e = 'suspense'; m.t = 2.2; S.ev(['tambour']); } }
       else if (m.e === 'suspense' && m.t <= 0) { m.e = 'boum'; m.t = 2.6; S.ev(['boum', m.b]); for (const i of others(S.seul)) if (m.c[i] === m.b) S.j[i].s.bombe++; if (m.dit >= 0 && m.dit !== m.b) S.j[S.seul].s.ment++; }
       else if (m.e === 'boum' && m.t <= 0) return true;
     },
@@ -174,8 +174,8 @@ export const JEUX = {
     },
     tick(S, dt) {
       const m = S.mg, vifs = ALL.filter(i => m.v[i]); m.r = Math.max(.75, m.r - dt * (m.r > 2 ? .045 : .062)); for (const i of vifs) { const b = S.bot['s' + i] || { x: 0, z: 0 }; m.ch[i] = Math.max(0, m.ch[i] - dt); const f = Math.exp(-3.1 * dt); m.vx[i] = (m.vx[i] + b.x * 7.5 * dt) * f; m.vz[i] = (m.vz[i] + b.z * 7.5 * dt) * f; m.x[i] += m.vx[i] * dt; m.z[i] += m.vz[i] * dt; }
-      for (const i of vifs) for (const k of vifs) if (k > i) { let dx = m.x[k] - m.x[i], dz = m.z[k] - m.z[i]; const d = Math.hypot(dx, dz) || .01; if (d > .86) continue; dx /= d; dz /= d; const e = (.86 - d) / 2; m.x[i] -= dx * e; m.z[i] -= dz * e; m.x[k] += dx * e; m.z[k] += dz * e; const v = (m.vx[i] - m.vx[k]) * dx + (m.vz[i] - m.vz[k]) * dz; if (v > 0) { const ci = m.ch[i] > 1.1, ck = m.ch[k] > 1.1, p = v * .7 + .5, wi = ci && !ck ? .35 : ck && !ci ? 1.5 : 1, wk = 2 - wi < .6 ? .35 : ck && !ci ? .35 : ci && !ck ? 1.5 : 1; m.vx[i] -= dx * p * wi; m.vz[i] -= dz * p * wi; m.vx[k] += dx * p * wk; m.vz[k] += dz * p * wk; if (v > 1.6) S.ev(['choc', i, (m.x[i] + m.x[k]) / 2, (m.z[i] + m.z[k]) / 2]); S.bot['d' + i] = k; S.bot['d' + k] = i; } }
-      for (const i of vifs) if (Math.hypot(m.x[i], m.z[i] - AC) > m.r + .1) { m.v[i] = 0; m.o[i] = ++m.ko; S.ev(['chute', i]); const par = S.bot['d' + i]; S.dit(par !== undefined ? 'chute' : 'seulchute', { a: i, b: par ?? i }, 'rire', 1); } return ALL.filter(i => m.v[i]).length <= 1;
+      for (const i of vifs) for (const k of vifs) if (k > i) { let dx = m.x[k] - m.x[i], dz = m.z[k] - m.z[i]; const d = Math.hypot(dx, dz) || .01; if (d > .86) continue; dx /= d; dz /= d; const e = (.86 - d) / 2; m.x[i] -= dx * e; m.z[i] -= dz * e; m.x[k] += dx * e; m.z[k] += dz * e; const v = (m.vx[i] - m.vx[k]) * dx + (m.vz[i] - m.vz[k]) * dz; if (v > 0) { const ci = m.ch[i] > 1.1, ck = m.ch[k] > 1.1, p = v * .7 + .5, wi = ci && !ck ? .35 : ck && !ci ? 1.5 : 1, wk = 2 - wi < .6 ? .35 : ck && !ci ? .35 : ci && !ck ? 1.5 : 1; m.vx[i] -= dx * p * wi; m.vz[i] -= dz * p * wi; m.vx[k] += dx * p * wk; m.vz[k] += dz * p * wk; if (v > 1.6) S.ev(['choc', i, (m.x[i] + m.x[k]) / 2, (m.z[i] + m.z[k]) / 2]); S.bot['d' + i] = [k, S.clock]; S.bot['d' + k] = [i, S.clock]; } }
+      for (const i of vifs) if (Math.hypot(m.x[i], m.z[i] - AC) > m.r + .1) { m.v[i] = 0; m.o[i] = ++m.ko; S.ev(['chute', i]); const der = S.bot['d' + i], par = der && S.clock - der[1] < 2.5 ? der[0] : undefined; S.dit(par !== undefined ? 'chute' : 'seulchute', { a: i, b: par ?? i }, 'rire', 1); } return ALL.filter(i => m.v[i]).length <= 1;
     },
     bot(S, i, dt) {
       const m = S.mg, b = S.bot[i] ||= { t: rnd(.3, 1), x: 0, z: 0 }; if (!m.v[i]) return; b.t -= dt; const bord = Math.hypot(m.x[i], m.z[i] - AC) / m.r;

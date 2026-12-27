@@ -18,6 +18,7 @@ Le site publié est à la racine. Le code est dans `source/` ; les chemins ci-de
 
 - `node tests/regles.mjs` : 400 parties simulées (durée, équilibre, limites de gorgées)
 - `node tests/multi.mjs` : partie à 4 téléphones simulés, plus un 5e (`MODE=relais` pour couper WebRTC)
+- `node tests/coupures.mjs` : lien direct muet, hôte qui quitte l'écran, code mal tapé
 - `node tests/defile.mjs` : une partie entière en accéléré, tous les écrans
 - `node tests/photos.mjs dossier` : une image de chaque écran
 

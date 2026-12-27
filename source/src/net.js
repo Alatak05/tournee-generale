@@ -105,19 +105,26 @@ export class Room {
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
 export class Direct {
   constructor(id, host, signal, onMessage) { Object.assign(this, { id, host, signal, onMessage, tries: 0, last: 0 }); if (host) this.offer(); }
-  get open() { return this.dc?.readyState === 'open'; }
+  // Un canal peut rester « ouvert » alors que plus rien ne passe (changement de Wi-Fi, réseau coupé) :
+  // il ne compte que s'il a reçu quelque chose récemment. Sinon tout repasse par les relais.
+  get open() { return this.dc?.readyState === 'open' && performance.now() - this.last < 2200; }
   fresh() { this.close(); const pc = this.pc = new RTCPeerConnection(ICE); pc.ondatachannel = e => this.use(e.channel); return pc; }
-  use(dc) { this.dc = dc; dc.onmessage = e => { this.last = performance.now(); try { this.onMessage(JSON.parse(e.data)); } catch {} }; }
+  use(dc) { this.dc = dc; dc.onopen = () => { this.last = performance.now(); }; if (dc.readyState === 'open') dc.onopen(); dc.onmessage = e => { this.last = performance.now(); try { this.onMessage(JSON.parse(e.data)); } catch {} }; }
   async full(pc) { if (pc.iceGatheringState !== 'complete') await new Promise(r => { const t = setTimeout(r, 1500); pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); r(); } }; }); return pc.localDescription.sdp; }
   async offer() {
-    if (typeof RTCPeerConnection === 'undefined' || this.tries++ > 3) return;
+    if (typeof RTCPeerConnection === 'undefined' ) return; this.tries++;
     try { const pc = this.fresh(); this.use(pc.createDataChannel('g', { ordered: false, maxRetransmits: 0 })); await pc.setLocalDescription(await pc.createOffer()); const sdp = await this.full(pc); if (this.pc === pc) this.signal({ k: 'o', sdp }); } catch {}
-    clearTimeout(this.timer); this.timer = setTimeout(() => { if (!this.open && !this.ended) this.offer(); }, 7000);
+    this.veille();
   }
+  // Surveille le lien toute la partie : s'il tombe, on en propose un autre, de moins en moins souvent.
+  veille() { clearTimeout(this.timer); if (this.ended) return this.close(); if (this.open) this.tries = 0; this.timer = setTimeout(() => this.open ? this.veille() : this.offer(), this.open ? 3000 : Math.min(60000, 7000 * 1.5 ** this.tries)); }
   async got(m) {
     try { if (m.k === 'o' && !this.host) { const pc = this.fresh(); await pc.setRemoteDescription({ type: 'offer', sdp: String(m.sdp) }); await pc.setLocalDescription(await pc.createAnswer()); const sdp = await this.full(pc); if (this.pc === pc) this.signal({ k: 'a', sdp }); } else if (m.k === 'a' && this.host && this.pc?.signalingState === 'have-local-offer') await this.pc.setRemoteDescription({ type: 'answer', sdp: String(m.sdp) }); } catch {}
   }
-  send(text) { if (!this.open || this.dc.bufferedAmount > 60000) return false; try { this.dc.send(text); return true; } catch { return false; } }
+  send(text) {
+    if (!this.open) { const t = performance.now(); if (this.dc?.readyState === 'open' && t - (this.essai || 0) > 1000) { this.essai = t; try { this.dc.send('0'); } catch {} } return false; } // un petit signe, pour savoir si le lien revit
+    if (this.dc.bufferedAmount > 60000) return false; try { this.dc.send(text); return true; } catch { return false; }
+  }
   close() { try { this.dc?.close(); this.pc?.close(); } catch {} this.dc = this.pc = null; }
   end() { this.ended = true; clearTimeout(this.timer); this.close(); }
 }
