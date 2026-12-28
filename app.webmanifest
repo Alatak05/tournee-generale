@@ -3,7 +3,7 @@
  "short_name": "Tournée G.",
  "description": "Le jeu télé de L'Alogène, pour 4 joueurs.",
  "lang": "fr",
- "start_url": "./",
+ "start_url": "index.html",
  "scope": "./",
  "display": "standalone",
  "background_color": "#2b1250",
