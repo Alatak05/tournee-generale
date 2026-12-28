@@ -1,6 +1,6 @@
 // Garde le jeu dans le téléphone : après une première visite, il s'ouvre même si le réseau est mauvais ou bloqué.
-const V = 'c7084188', CACHE = 'tournee-' + V, FICHIERS = ['./', 'game.js?v=' + V, 'font.woff2', 'app.webmanifest', 'icone-180.png', 'icone-192.png'];
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'reload' }))))); });
+const V = '34b302b1', CACHE = 'tournee-' + V, FICHIERS = ['./', 'game.js?v=' + V, 'font.woff2', 'app.webmanifest', 'icone-180.png', 'icone-192.png'];
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS.map(f => f === './' ? new Request(f, { cache: 'reload' }) : f)))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('tournee-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const q = e.request; if (q.method !== 'GET' || new URL(q.url).origin !== location.origin) return;

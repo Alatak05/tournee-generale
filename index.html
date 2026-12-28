@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><title>Tournée Générale !</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tournée G."><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-180.png"><link rel="manifest" href="app.webmanifest"><meta name="theme-color" content="#2b1250">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tournée G."><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" href="data:,"><link rel="apple-touch-icon" href="icone-180.png"><link rel="manifest" href="app.webmanifest"><meta name="theme-color" content="#2b1250">
 <meta name="description" content="Le jeu télé à boire (ou pas) pour 4 joueurs, chacun sur son téléphone, présenté par Kader, videur de L'Alogène.">
 <style>@font-face{font-family:Lilita;src:url(font.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;margin:0}
@@ -66,13 +66,25 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:3px solid v
 <section id="salon" class="ecran" hidden><div class="carte code"><div><small>Code de la partie</small><b id="codeG"></b><button id="partage">Envoyer le lien</button></div><div id="qr"></div></div><div class="carte"><ul id="liste"></ul></div><div class="carte"><label>Ton personnage</label><div id="persos"></div><button id="soft" class="bascule"></button></div><p id="etat"></p><button id="lancer" class="gros">Lancer l'émission</button><button id="quitter" class="lien">Quitter</button></section>
 <div id="menu" hidden></div><div id="charge">Kader ouvre L'Alogène…</div>
 <script>// Charge le jeu en insistant : sur un mauvais réseau, on voit toujours où ça en est, jamais une page blanche.
+// Tant que des données arrivent, on attend, même longtemps : recommencer à zéro sur une connexion lente ne finirait jamais.
 (function () {
-  var n = 0, t, dit = function (m, b) { var c = document.getElementById('charge'); if (!c) return; c.textContent = m; if (b) { var x = document.createElement('button'); x.textContent = 'Réessayer'; x.style.marginTop = '16px'; x.onclick = function () { location.reload(); }; c.appendChild(x); } };
-  function essaie() {
-    var s = document.createElement('script'), fini = false, rate = function () { if (fini) return; fini = true; clearTimeout(t); s.onload = null; if (++n < 4) { dit('Le réseau est capricieux, Kader insiste…'); setTimeout(essaie, n * 1200); } else dit('Impossible de charger le jeu sur ce réseau. Essaie sans le wifi, ou avec un autre wifi.', true); };
-    s.src = 'game.js?v=c7084188' + (n ? '&e=' + n : ''); s.onerror = rate; s.onload = function () { fini = true; clearTimeout(t); }; document.body.appendChild(s); t = setTimeout(function () { if (!fini) dit('Connexion lente, ça arrive…'); t = setTimeout(function () { if (window.__tg) return; s.remove(); rate(); }, 22000); }, 6000);
+  var n = 0, TAILLE = +'735228', dit = function (m, b) { var c = document.getElementById('charge'); if (!c) return; c.textContent = m; if (b) { var x = document.createElement('button'); x.textContent = 'Réessayer'; x.style.marginTop = '16px'; x.onclick = function () { location.reload(); }; c.appendChild(x); } };
+  function apres() {
+    var i = document.createElement('link'); i.rel = 'icon'; i.href = 'icone-192.png'; document.head.appendChild(i);
+    // La copie pour les prochaines fois se fait une fois le jeu ouvert, pour ne pas ralentir la première.
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || /[?&]sw\b/.test(location.search))) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
   }
-  window.addEventListener('error', function (e) { if (e.message && !/deja/.test(e.message) && document.getElementById('charge')) dit('Le jeu n\'a pas pu démarrer : ' + e.message, true); });
-  essaie(); if ('serviceWorker' in navigator && (location.protocol === 'https:' || /[?&]sw\b/.test(location.search))) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {}); });
+  function essaie() {
+    var x = new XMLHttpRequest(), t, debut = Date.now(), fini = false;
+    function rate() { if (fini) return; fini = true; clearTimeout(t); x.abort(); if (++n < 4) { dit('Le réseau est capricieux, Kader insiste…'); setTimeout(essaie, n * 1200); } else dit('Impossible de charger le jeu sur ce réseau. Essaie sans le wifi, ou avec un autre wifi.', true); }
+    function vit() { clearTimeout(t); t = setTimeout(rate, 30000); }
+    x.open('GET', 'game.js?v=34b302b1' + (n ? '&e=' + n : '')); vit(); x.onerror = rate;
+    setTimeout(function () { if (!fini && !x.responseText) dit('Connexion très lente, ça arrive…'); }, 6000);
+    x.onprogress = function (e) { if (fini) return; vit(); if (Date.now() - debut > 1500) dit('Kader ouvre L\'Alogène… ' + Math.min(99, Math.round(e.loaded / TAILLE * 100)) + ' %'); };
+    x.onload = function () { if (fini) return; if (x.status !== 200) return rate(); fini = true; clearTimeout(t); dit('Kader ouvre L\'Alogène…'); var s = document.createElement('script'); s.text = x.responseText; document.body.appendChild(s); if (window.__tg) setTimeout(apres, 3000); };
+    x.send();
+  }
+  window.addEventListener('error', function (e) { if (e.message && document.getElementById('charge')) dit('Le jeu n\'a pas pu démarrer : ' + e.message, true); });
+  essaie();
 })();
 </script></body></html>

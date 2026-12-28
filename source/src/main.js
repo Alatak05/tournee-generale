@@ -1,4 +1,4 @@
-if (window.__tg) throw 'deja'; window.__tg = 1; // une nouvelle tentative de chargement ne lance pas le jeu deux fois
+window.__tg = 1;
 import { Rendu, PERSOS } from './rendu.js'; import { Jeu, COLS, EQ, DUREE } from './jeu.js'; import { JEUX, LISTE, MODES, COFFRES, TZ1, cale, heurte } from './minijeux.js'; import { Room, Direct } from './net.js'; import qrcode from './qrcode.mjs';
 import { NOM, VRAI, BOTS, gorgees } from './textes.js'; import { son, joue, dis, tais, musique, regle, parleEncore, reveille } from './sons.js';
 

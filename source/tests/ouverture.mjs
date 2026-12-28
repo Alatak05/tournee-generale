@@ -6,8 +6,10 @@ const page = async route => { const c = await b.newContext({ viewport: { width: 
 await Promise.all([
   (async () => { let n = 0; const p = await page(r => n++ < 2 ? r.abort() : r.continue()); ok('deux échecs puis le jeu démarre', await pret(p), n + ' essais'); })(),
   (async () => { const p = await page(r => r.abort()); ok('réseau bloqué : message clair', await texte(p, 'Impossible de charger', 15000)); ok('bouton Réessayer visible', await p.isVisible('#charge button')); ok('fond violet, pas blanc', await p.evaluate(() => getComputedStyle(document.body).backgroundColor) !== 'rgba(0, 0, 0, 0)'); if (process.env.IMG) await p.screenshot({ path: process.env.IMG }); })(),
-  (async () => { const p = await page(() => {}); ok('réseau très lent : message', await texte(p, 'Connexion lente', 9000)); })(),
+  // Itinérance bridée : 64 kbit/s et une seconde de latence. Le site local n'est pas compressé, d'où un débit multiplié par 3,5 pour la même attente.
+  (async () => { const c = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await c.newPage(), d = await c.newCDPSession(p), t0 = Date.now(), s = () => ((Date.now() - t0) / 1000).toFixed(0) + ' s'; await d.send('Network.enable'); await d.send('Network.emulateNetworkConditions', { offline: false, latency: 1000, downloadThroughput: 8000 * 3.5, uploadThroughput: 4000 }); await p.goto(url, { waitUntil: 'commit' }); ok('64 kbit/s : le fond et le texte arrivent', await texte(p, 'Kader|lente', 15000), s()); ok('64 kbit/s : pourcentage affiché', await texte(p, '\\d %', 20000), s()); ok('64 kbit/s : le jeu finit par s\'ouvrir', await pret(p, 90000), s()); })(),
+  (async () => { const p = await page(() => {}); ok('réseau très lent : message', await texte(p, 'Connexion très lente', 9000)); })(),
 ]);
 // À la fin, car le site est coupé pour de bon.
-{ const p = await page(); ok('première visite', await pret(p)); await p.evaluate(() => navigator.serviceWorker.ready); await dort(1500); srv.kill(); await dort(300); await p.reload({ waitUntil: 'commit' }).catch(e => console.log(String(e).slice(0, 200))); ok('site injoignable : le jeu s\'ouvre quand même', await pret(p)); }
+{ const p = await page(); ok('première visite', await pret(p)); await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 60000 }); await dort(1500); srv.kill(); await dort(300); await p.reload({ waitUntil: 'commit' }).catch(e => console.log(String(e).slice(0, 200))); ok('site injoignable : le jeu s\'ouvre quand même', await pret(p)); }
 await b.close(); process.exit(rate ? 1 : 0);
