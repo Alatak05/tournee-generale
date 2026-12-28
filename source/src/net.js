@@ -1,7 +1,7 @@
 // Liaison entre téléphones : un mini client MQTT (QoS 0) sur WebSocket.
 // Chaque message part par plusieurs relais publics à la fois et les doublons sont
 // ignorés : la partie continue si un relais tombe, et le plus rapide gagne.
-const RELAYS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+const RELAYS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt']; // le dernier passe par le port 443, le seul ouvert sur beaucoup de wifi d'hôtel
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const forced = local && new URLSearchParams(location.search).get('relay');
 const enc = new TextEncoder(), dec = new TextDecoder();

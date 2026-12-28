@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Test de connexion, Tournée Générale</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<style>body{margin:0;padding:24px;background:#2b1250;color:#fff;font:18px/1.5 -apple-system,system-ui,sans-serif}h1{font-size:24px;margin:0 0 8px}li{margin:6px 0;overflow-wrap:anywhere}ul{padding-left:20px}a{color:#ffd23f}</style></head><body>
+<h1>Test de connexion</h1><p>Si tu lis ce texte, ton téléphone arrive bien à joindre le site. Attends 15 secondes, puis fais une capture d'écran.</p><ul id="l"><li>JavaScript : en attente…</li></ul><p><a href="./">Ouvrir le jeu</a></p>
+<script>
+// Écrit en JavaScript très ancien exprès : cette page doit marcher là où le jeu ne marche pas.
+var l = document.getElementById('l'); l.innerHTML = '';
+function ligne(n) { var li = document.createElement('li'); l.appendChild(li); var f = function (v) { li.textContent = n + ' : ' + v; }; f('en attente…'); return f; }
+window.onerror = function (m) { ligne('Erreur')(m); };
+ligne('JavaScript')('OK'); var v = navigator.userAgent.match(/OS (\d+[_\d]*)/); ligne('Version iOS')(v ? v[1].replace(/_/g, '.') : 'inconnue'); ligne('Écran')(innerWidth + ' x ' + innerHeight);
+var g = ligne('3D'); try { var c = document.createElement('canvas'); g(c.getContext('webgl2') ? 'OK' : 'indisponible'); } catch (e) { g('erreur ' + e.message); }
+function fichier(n) { var f = ligne('Fichier ' + n), t = Date.now(), x = new XMLHttpRequest(); x.open('GET', n + '?t=' + t); x.timeout = 14000; x.onload = function () { f((x.status === 200 ? 'OK' : 'refusé (' + x.status + ')') + ', ' + Math.round(x.responseText.length / 1024) + ' Ko en ' + (Date.now() - t) / 1000 + ' s'); }; x.onerror = function () { f('BLOQUÉ'); }; x.ontimeout = function () { f('trop lent'); }; x.send(); }
+fichier('index.html'); fichier('game.js');
+function relais(n, u) { var f = ligne('Relais ' + n), fini = false, dit = function (m) { if (!fini) { fini = true; f(m); } }; try { var w = new WebSocket(u, 'mqtt'); w.onopen = function () { dit('OK'); w.close(); }; w.onerror = function () { dit('BLOQUÉ'); }; setTimeout(function () { dit('trop lent'); }, 12000); } catch (e) { dit('erreur ' + e.message); } }
+relais('1', 'wss://broker.hivemq.com:8884/mqtt'); relais('2', 'wss://broker.emqx.io:8084/mqtt'); relais('3', 'wss://mqtt.eclipseprojects.io:443/mqtt');
+</script></body></html>

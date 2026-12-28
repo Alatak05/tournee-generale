@@ -10,6 +10,8 @@ Le site publié est à la racine. Le code est dans `source/` ; les chemins ci-de
 - `src/modeles.js`, `src/rendu.js` : personnages, plateau et effets 3D (three.js)
 - `src/sons.js` : bruitages et musique, générés par le code (Kader parle seulement dans ses bulles)
 - `src/net.js` : liaison entre téléphones (WebRTC, sinon deux relais MQTT publics)
+- `src/charge.js`, `src/sw.js` : chargement qui insiste sur un mauvais réseau, copie gardée dans le téléphone
+- `src/test.html` : page de diagnostic (`/test.html`) à ouvrir sur un téléphone qui n'arrive pas à jouer
 - `src/main.js` : écrans, commandes, salon
 
 `node icone.mjs` redessine l'icône d'application (`src/icones/`).

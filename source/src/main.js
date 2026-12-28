@@ -1,3 +1,4 @@
+if (window.__tg) throw 'deja'; window.__tg = 1; // une nouvelle tentative de chargement ne lance pas le jeu deux fois
 import { Rendu, PERSOS } from './rendu.js'; import { Jeu, COLS, EQ, DUREE } from './jeu.js'; import { JEUX, LISTE, MODES, COFFRES, TZ1, cale, heurte } from './minijeux.js'; import { Room, Direct } from './net.js'; import qrcode from './qrcode.mjs';
 import { NOM, VRAI, BOTS, gorgees } from './textes.js'; import { son, joue, dis, tais, musique, regle, parleEncore, reveille } from './sons.js';
 
@@ -206,7 +207,7 @@ let der = now(), tic = 0; const ACC = { ph: 'accueil' };
 function pas(dt) { tic += dt; if (tic > .2) { tic = 0; ambiance(); if (room) { const t = now(); if (t - battement > 1) annonce(); for (const [id, p] of pairs) if (t - p.vu > 8) { pairs.delete(id); peintSalon(); } } if (G?.S) G.presence(); } if (G) { cours(dt); G.tick(dt); } }
 function boucle() { requestAnimationFrame(boucle); const t = now(), dt = Math.min(.25, t - der); der = t; pas(dt); if (G?.S) { peint(dt); if (!G) return; R.vu = G.vues(); R.image(G.S, G.moi, Math.min(dt, .1), G.loc, parleEncore()); } else if (ecran === 'accueil') R.image(ACC, -1, Math.min(dt, .1), null, Math.sin(t * .8) > .2); }
 (async () => {
-  document.body.append(Object.assign(document.createElement('div'), { id: 'stick', innerHTML: '<i></i>' })); try { await document.fonts?.load('20px Lilita'); } catch {}
+  document.body.append(Object.assign(document.createElement('div'), { id: 'stick', innerHTML: '<i></i>' })); try { await Promise.race([document.fonts?.load('20px Lilita'), new Promise(f => setTimeout(f, 3000))]); } catch {}
   try { R = new Rendu($('c')); R.glou = glou; R.portrait('kaderO'); $('tete').src = R.portrait('kader'); } catch (e) { $('charge').textContent = 'Ton navigateur ne peut pas afficher la 3D. Essaie avec Chrome ou Safari à jour.'; console.error(e); return; }
   const mots = NOM.split(' '), h = document.querySelector('#accueil h1'); h.textContent = mots[0]; h.append(Object.assign(document.createElement('em'), { textContent: mots.slice(1).join(' ') })); $('nom').value = moi.nom; majSon(); const c = location.hash.slice(1).toUpperCase().replace(/[^A-Z]/g, ''); if (c.length === 4) { $('code').value = c; $('rejoindre').className = 'gros'; $('creer').hidden = true; $('msg').textContent = 'Écris ton pseudo, puis « Rejoindre ».'; } if (window.TG_SOLO) { $('creer').hidden = $('rejoindreR').hidden = true; $('seul').className = 'gros'; $('seul').textContent = 'Jouer contre des bots'; }
   $('charge').remove(); montre('accueil'); boucle(); if (['localhost', '127.0.0.1'].includes(location.hostname)) window.__g = { get G() { return G; }, R, moi, pad, pas, get pairs() { return pairs; } };
