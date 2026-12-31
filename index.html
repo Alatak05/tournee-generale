@@ -36,6 +36,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:3px solid v
 #solP{height:clamp(96px,21vh,180px);width:clamp(76px,22vw,104px)}#solP .jus{transition:height .12s linear}#boit{width:min(38vw,150px,20vh);height:min(38vw,150px,20vh);min-width:96px;min-height:96px}#boit.tenu{transform:translateY(5px) scale(.96);background:#2fc95a}#solB button{min-height:72px;font-size:18px;white-space:nowrap}
 /* Les 7 différences. */
 .affiche{width:100%;max-width:calc((100vh - 326px) * .95);aspect-ratio:400/220;border:4px solid var(--encre);border-radius:14px;background:#5b2aa8;box-shadow:0 4px 0 var(--encre);touch-action:none;display:block}#zone.affi{gap:6px}.compte{display:flex;gap:8px}.compte b{background:var(--c);border:3px solid var(--encre);border-radius:11px;min-width:42px;text-align:center;font-size:19px;padding:2px 6px;text-shadow:var(--o)}.compte b.moi{outline:3px solid #fff}
+button.pf{display:flex;align-items:center;justify-content:center;gap:12px}.pf>i{width:38px;height:38px;flex:none;border-radius:50%;background:radial-gradient(circle,#ffe27a 52%,#ffb020 55%);border:3px solid var(--encre)}.pf span{text-align:left;line-height:1.1}.pf small{display:block;font-size:12.5px;margin-top:2px}
 /* La pinte parfaite : le verre, le trait à viser, le robinet au-dessus. */
 .bar{display:flex;align-items:flex-end;justify-content:center;gap:clamp(34px,13vw,64px);width:100%;padding-top:34px;pointer-events:none!important}.bar .feu{pointer-events:auto;width:min(40vw,160px,24vh);height:min(40vw,160px,24vh)}
 .pinte{position:relative;width:clamp(88px,27vw,124px);height:clamp(140px,31vh,240px);border:5px solid var(--encre);border-top-width:0;border-radius:6px 6px 20px 20px;background:#dff4ff55;box-shadow:inset 7px 0 0 #fff5,0 5px 0 var(--encre)}.pinte::after{content:"";position:absolute;right:-31px;top:26%;width:27px;height:44%;border:7px solid var(--encre);border-left:0;border-radius:0 20px 20px 0;box-shadow:inset -5px 0 0 #fff9}
@@ -77,7 +78,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:3px solid v
 <script>// Charge le jeu en insistant : sur un mauvais réseau, on voit toujours où ça en est, jamais une page blanche.
 // Tant que des données arrivent, on attend, même longtemps : recommencer à zéro sur une connexion lente ne finirait jamais.
 (function () {
-  var n = 0, TAILLE = +'773608', dit = function (m, b) { var c = document.getElementById('charge'); if (!c) return; c.textContent = m; if (b) { var x = document.createElement('button'); x.textContent = 'Réessayer'; x.style.marginTop = '16px'; x.onclick = function () { location.reload(); }; c.appendChild(x); } };
+  var n = 0, TAILLE = +'774155', dit = function (m, b) { var c = document.getElementById('charge'); if (!c) return; c.textContent = m; if (b) { var x = document.createElement('button'); x.textContent = 'Réessayer'; x.style.marginTop = '16px'; x.onclick = function () { location.reload(); }; c.appendChild(x); } };
   function apres() {
     var i = document.createElement('link'); i.rel = 'icon'; i.href = 'icone-192.png'; document.head.appendChild(i);
     // La copie pour les prochaines fois se fait une fois le jeu ouvert, pour ne pas ralentir la première.
@@ -87,7 +88,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:3px solid v
     var x = new XMLHttpRequest(), t, debut = Date.now(), fini = false;
     function rate() { if (fini) return; fini = true; clearTimeout(t); x.abort(); if (++n < 4) { dit('Le réseau est capricieux, Kader insiste…'); setTimeout(essaie, n * 1200); } else dit('Impossible de charger le jeu sur ce réseau. Essaie sans le wifi, ou avec un autre wifi.', true); }
     function vit() { clearTimeout(t); t = setTimeout(rate, 30000); }
-    x.open('GET', 'game.js?v=e8488ac5' + (n ? '&e=' + n : '')); vit(); x.onerror = rate;
+    x.open('GET', 'game.js?v=e0b78c8c' + (n ? '&e=' + n : '')); vit(); x.onerror = rate;
     setTimeout(function () { if (!fini && !x.responseText) dit('Connexion très lente, ça arrive…'); }, 6000);
     x.onprogress = function (e) { if (fini) return; vit(); if (Date.now() - debut > 1500) dit('Kader ouvre L\'Alogène… ' + Math.min(99, Math.round(e.loaded / TAILLE * 100)) + ' %'); };
     x.onload = function () { if (fini) return; if (x.status !== 200) return rate(); fini = true; clearTimeout(t); dit('Kader ouvre L\'Alogène…'); var s = document.createElement('script'); s.text = x.responseText; document.body.appendChild(s); if (window.__tg) setTimeout(apres, 3000); };
