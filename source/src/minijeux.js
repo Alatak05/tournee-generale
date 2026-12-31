@@ -177,6 +177,26 @@ export const JEUX = {
     fin(S) { return classement(S.mg.pts); },
   },
 
+  chrono: {
+    nom: 'Le chrono invisible', court: 'CHRONO', mode: 'ffa', duree: 50,
+    regle: () => 'On te donne un temps, le chrono part mais personne ne le voit. Appuie quand tu penses que le temps est atteint ! Trois manches, et le dernier boit 2 gorgées.',
+    init(S) { S.mg = { n: 0, ec: [0, 0, 0, 0] }; this.temps(S); },
+    // c : le temps à deviner ; k : ce que chacun a mesuré ; ec : écarts cumulés, en secondes. MAX : au-delà de c, c'est trop tard.
+    MAX: 6,
+    temps(S) { const m = S.mg; m.c = [pick([4, 5, 6]), pick([7, 8, 9, 10]), pick([3.5, 6.5, 8.5, 11])][m.n]; m.k = [null, null, null, null]; m.e = 'annonce'; m.t = 3; m.der = null; S.bot = {}; },
+    // Chaque téléphone mesure lui-même : la connexion ne compte pas. Aucun événement : les autres ne doivent rien deviner.
+    action(S, i, a) { const m = S.mg, v = +a.v; if (a.k !== 't' || a.n !== m.n || m.e !== 'court' || m.k[i] !== null || !(v >= 0)) return; m.k[i] = +Math.min(m.c + this.MAX, v).toFixed(2); },
+    ecart: (m, i) => +Math.abs(m.k[i] - m.c).toFixed(2),
+    tick(S, dt) {
+      const m = S.mg; m.t -= dt; if (m.e === 'court' && m.k.every(v => v !== null)) m.t = Math.min(m.t, .8); if (m.t > 0) return;
+      if (m.e === 'annonce') { m.e = 'court'; m.t = m.c + this.MAX; }
+      else if (m.e === 'court') { m.k = m.k.map(v => v ?? m.c + this.MAX); ALL.forEach(i => { m.ec[i] = +(m.ec[i] + this.ecart(m, i)).toFixed(2); }); m.der = [...ALL].sort((a, b) => this.ecart(m, a) - this.ecart(m, b)); m.e = 'bilan'; m.t = 4.2; const g = m.der[0], q = m.der[3]; S.ev(['tournee', g]); if (this.ecart(m, g) <= .1) S.dit('pilepoil', { a: g }, 'fou', 1); else if (this.ecart(m, q) > 2) S.dit('horloge', { a: q }, 'rire', 1); }
+      else { if (++m.n >= 3) return true; this.temps(S); }
+    },
+    bot(S, i) { const m = S.mg; if (m.e !== 'court' || m.k[i] !== null) return; const b = S.bot[i] ||= { v: Math.max(.5, m.c * (1 + (rnd(-1, 1) + rnd(-1, 1)) * .13)) }; if (m.c + this.MAX - m.t >= b.v) this.action(S, i, { k: 't', n: m.n, v: b.v }); },
+    fin(S) { const e = S.mg.ec, pire = Math.max(...e), top = Math.min(...e), R = pire === top ? egalite() : { perd: Object.fromEntries(ALL.filter(i => e[i] === pire).map(i => [i, 2])), gagne: ALL.filter(i => e[i] === top), net: 1 }; return { ...R, v: e.map(x => -x), lb: e.map(x => x.toFixed(2).replace('.', ',') + ' s') }; },
+  },
+
   differences: {
     nom: 'Les 7 différences', court: '7 DIFF', mode: 'ffa', duree: 30,
     regle: () => 'Deux affiches, 7 différences, 20 secondes. Touche-les avant les autres : une différence trouvée est prise ! Le dernier boit 2 gorgées.',

@@ -139,6 +139,16 @@ const JEU = {
       b.onpointerdown = e => { e.preventDefault(); P.coupe(); };
     } };
   },
+  chrono: (S, m, i) => {
+    const sec = (v, d) => v.toFixed(d).replace('.', ',') + ' s', but = `${String(m.c).replace('.', ',')} secondes`;
+    if (m.e === 'bilan') return { k: 'chr' + m.n, h: `<div class="boite"><small>Manche ${m.n + 1} sur 3</small><h2>Il fallait ${but}</h2><div class="titres">${m.der.map((q, r) => { const e = m.k[q] - m.c; return `<div style="--c:${COLS[q]}" data-q="${q}"><i>${r + 1}</i>${img(q)}<b></b><u>${sec(m.k[q], 2)}<br>${Math.abs(e) < .005 ? 'Parfait !' : (e > 0 ? '+' : '−') + sec(Math.abs(e), 2)}</u></div>`; }).join('')}</div></div>`, f: z => z.querySelectorAll('[data-q]').forEach(d => { d.querySelector('b').textContent = nom(+d.dataset.q); }) };
+    if (m.e === 'annonce') return { k: 'cha' + S.r + m.n, h: `<div class="boite"><small>Manche ${m.n + 1} sur 3 : temps à deviner</small><h2 class="but">${but}</h2><p>Prépare-toi, le chrono va partir…</p></div>` };
+    return { k: 'chj' + S.r + m.n, h: `<div class="astuce txt" id="chT">C'est parti ! Appuie à ${but}</div><button class="stop" id="stop">STOP !</button>`, f: () => {
+      const b = $('stop'), n = m.n, tard = m.c + JEUX.chrono.MAX - m.t + now() - G.a, t0 = performance.now() - (tard > 1 ? tard * 1000 : 0), fini = () => { b.disabled = true; b.textContent = '?'; $('chT').textContent = 'C\'est noté ! Ne dis rien aux autres…'; };
+      if (m.k[i] !== null) return fini(); if (tard < 1) { joue('go'); grand('GO !'); }
+      b.onpointerdown = e => { e.preventDefault(); if (b.disabled) return; const v = (performance.now() - t0) / 1000; if (v < .4) return; G.ordre({ k: 't', n, v: +v.toFixed(2) }); fini(); }; // aucun bruit : les autres sont dans la même pièce
+    } };
+  },
   differences: (S, m, i) => ({ k: 'df' + S.r, cl: 'affi', h: `<div class="astuce txt" id="difT"></div><canvas class="affiche"></canvas><canvas class="affiche"></canvas><div class="compte txt">${ALL.map(k => `<b style="--c:${COLS[k]}">0</b>`).join('')}</div>`, f: z => {
     const d = Math.min(2, devicePixelRatio || 1), cv = [...z.querySelectorAll('canvas')], D = G.dif = { cv, x: cv.map(c => { c.width = AW * d; c.height = AH * d; const x = c.getContext('2d'); x.scale(d, d); return x; }), cle: '', croix: null, bloc: 0, mien: [] };
     cv.forEach((c, w) => { c.onpointerdown = e => {

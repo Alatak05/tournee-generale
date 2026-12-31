@@ -188,6 +188,7 @@ export class Rendu {
         }
         else if (jeu === 'corde') { const k = [0, 1, 2, 3].filter(q => S.eq[q] === S.eq[i]).indexOf(i), s = S.eq[i] ? 1 : -1; c = { x: s * (1.2 + k * .98) + m.p * .85, z: .75, a: -s * PI / 2 * .8, pose: S.ph === 'compte' ? 'pret' : 'tire', fixe: 1, e: .9 }; }
         else if (jeu === 'pinte') { c.objet = S.j[i].soft ? 'soft' : 'chope'; const v = m.v[i]; c.niveau = v || 0; c.pose = m.e === 'bilan' && m.der[0] === i ? 'joie' : v >= 1 ? 'triste' : 'tient'; }
+        else if (jeu === 'chrono') c.pose = m.e === 'bilan' ? (m.der[0] === i ? 'joie' : m.der[3] === i ? 'triste' : '') : 'pense';
         else if (jeu === 'differences') c.pose = m.e === 'bilan' ? (m.pts[i] === Math.max(...m.pts) ? 'joie' : m.pts[i] === Math.min(...m.pts) ? 'triste' : '') : 'pense';
         else if (jeu === 'coupe') c.pose = m.e === 'bilan' ? (m.der[0] === i ? 'joie' : m.der[3] === i ? 'triste' : '') : m.k[i] === null ? 'pense' : 'tient';
         else if (jeu === 'degaine') c.pose = m.e === 'bilan' ? (m.der?.[0] === i ? 'joie' : m.r[i] < 0 || m.r[i] > 9998 ? 'triste' : '') : m.r[i] === -1 ? 'triste' : 'pret'; else if (jeu === 'vote') c.pose = m.e === 'vote' ? (m.v[i] < 0 ? 'pense' : 'tient') : m.top?.includes(i) ? 'triste' : 'joie';
