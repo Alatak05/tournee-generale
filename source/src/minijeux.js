@@ -1,6 +1,6 @@
 // Les règles des mini-jeux, sans affichage. S.mg est l'état du mini-jeu : du JSON simple,
 // envoyé tel quel aux autres téléphones. Seul le téléphone hôte exécute ces fonctions.
-// fin(S) rend { perd: { joueur: gorgées }, gagne: [joueurs], net } ; net = victoire écrasante.
+// fin(S) rend { perd: { joueur: gorgées }, gagne: [joueurs], net, v, lb } ; v = scores du classement, lb = leur texte ; net = victoire écrasante.
 import { FAUX, VRAI, VOTES, TELEPATHIE, EQUIPES } from './textes.js'; import { ALIMENTS, pose, part, vise } from './apero.js'; import { SCENES } from './affiches.js';
 export const rnd = (a, b) => a + Math.random() * (b - a), pick = l => l[Math.random() * l.length | 0], shuffle = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
 const ALL = [0, 1, 2, 3], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), others = i => ALL.filter(j => j !== i), fresh = (S, k, list) => { const u = S.vu[k] ||= []; if (u.length >= list.length) u.length = 0; let n; do n = Math.random() * list.length | 0; while (u.includes(n)); u.push(n); return n; };
@@ -39,7 +39,7 @@ export const JEUX = {
       for (const p of m.p) if (p[3] < .5 && p[3] > .1 && (p[0] * 7 + i * 3) % 10 < 6 && Math.hypot(p[1] - m.x[i], p[2] - m.z[i]) < 1.1) { const a = Math.atan2(m.z[i] - p[2], m.x[i] - p[1]) || 1; b.x = clamp(p[1] + Math.cos(a) * 1.6, -TX, TX); b.z = clamp(p[2] + Math.sin(a) * 1.6, TZ0, TZ1); b.t = .4; }
       const dx = b.x - m.x[i], dz = b.z - m.z[i], d = Math.hypot(dx, dz), v = Math.min(d, 3.2 * dt); const p = heurte(S, i, { x: m.x[i] + (d > .02 ? dx / d * v : 0), z: m.z[i] + (d > .02 ? dz / d * v : 0) }, dt); this.entree(S, i, [p.x, p.z]);
     },
-    fin(S) { const m = S.mg, o = others(S.seul), vifs = o.filter(i => m.v[i]); return vifs.length ? { perd: { [S.seul]: vifs.length }, gagne: vifs } : { perd: Object.fromEntries(o.map(i => [i, 2])), gagne: [S.seul], net: 1 }; },
+    fin: S => seulContre(S, i => !S.mg.v[i]),
   },
 
   coffre: {
@@ -59,7 +59,7 @@ export const JEUX = {
       else if (m.e === 'boum' && m.t <= 0) return true;
     },
     bot(S, i, dt) { const m = S.mg, b = S.bot[i] ||= { t: rnd(1.2, 3) }; b.t -= dt; if (b.t > 0) return; b.t = rnd(3, 6); if (i === S.seul) this.action(S, i, { k: m.e === 'cache' ? 'b' : 'dit', n: Math.random() * 3 | 0 }); else if (m.e === 'choix' && (m.c[i] < 0 || Math.random() < .3)) this.action(S, i, { k: 'c', n: Math.random() * 3 | 0 }); },
-    fin(S) { const m = S.mg, o = others(S.seul), pris = o.filter(i => m.c[i] === m.b); return pris.length ? { perd: Object.fromEntries(pris.map(i => [i, 2])), gagne: [S.seul], net: pris.length === 3 } : { perd: { [S.seul]: 3 }, gagne: o }; },
+    fin: S => seulContre(S, i => S.mg.c[i] === S.mg.b),
   },
 
   aveugle: {
@@ -78,7 +78,7 @@ export const JEUX = {
       if (i === S.seul) { if (S.bot.sons?.length) { const l = p => Math.hypot(p[0] - m.x[i], p[1] - m.z[i]), q = S.bot.sons.sort((p, r) => l(p) - l(r))[0]; b.x = q[0] + rnd(-.3, .3); b.z = q[1] + rnd(-.3, .3); S.bot.sons = null; b.t = 1.6; } if (b.t < 0) { b.t = rnd(1, 1.8); b.x = rnd(-AX, AX); b.z = rnd(AZ0, AZ1); } vaVers(S, i, b.x, b.z, 3.42 * dt); return; }
       const sx = m.x[S.seul], sz = m.z[S.seul], d = Math.hypot(m.x[i] - sx, m.z[i] - sz); if (b.fuit > 0 && (b.fuit -= dt) <= 0) b.t = -1; if (b.t < 0 && (d < b.peur || b.fuit < 0)) { b.fuit = 0; b.t = rnd(.25, .6); b.peur = rnd(.85, 1.9); let best = -99; for (let k = 0; k < 10; k++) { const an = k * .628 + rnd(0, .6), p = cale('aveugle', { x: m.x[i] + Math.cos(an) * 1.7, z: m.z[i] + Math.sin(an) * 1.7 }), q = Math.hypot(p.x - sx, p.z - sz) + Math.hypot((p.x + m.x[i]) / 2 - sx, (p.z + m.z[i]) / 2 - sz) - Math.max(0, Math.hypot(p.x, p.z - AC) - 2.3) * .5; if (q > best) { best = q; b.x = p.x; b.z = p.z; } } } vaVers(S, i, b.x, b.z, 2.9 * dt);
     },
-    fin(S) { const o = others(S.seul), vifs = o.filter(i => S.mg.v[i]); return vifs.length ? { perd: { [S.seul]: vifs.length }, gagne: vifs } : { perd: Object.fromEntries(o.map(i => [i, 2])), gagne: [S.seul], net: 1 }; },
+    fin: S => seulContre(S, i => !S.mg.v[i]),
   },
 
   videur: {
@@ -95,7 +95,7 @@ export const JEUX = {
       if (i === S.seul) { if (b.t < 0) { b.t = rnd(.12, .3); const l = others(i).filter(k => m.v[k] && !(m.et[k] > 0)).sort((a, c) => m.z[a] - m.z[c])[0]; if (l !== undefined && m.z[l] < .7) { b.x = m.x[l]; b.z = m.z[l] - .15; } else { b.x = 0; b.z = -2.8; } } vaVers(S, i, b.x, b.z, v); return; }
       const loin = Math.abs(m.x[S.seul] - b.p) > PORTES[1]; if (b.t < 0) { b.t = rnd(.4, 1); if (!loin && m.z[i] > -1.5) b.p = Math.random() < .6 ? -b.p : b.p; b.va = loin || Math.random() < .35; } vaVers(S, i, b.p + (b.va ? 0 : rnd(-.5, .5)), b.va ? -3.9 : 1, v);
     },
-    fin(S) { const o = others(S.seul), d = o.filter(i => !S.mg.v[i]); return d.length ? { perd: { [S.seul]: d.length }, gagne: d } : { perd: Object.fromEntries(o.map(i => [i, 2])), gagne: [S.seul], net: 1 }; },
+    fin: S => seulContre(S, i => S.mg.v[i]), // v : encore dehors à la fin
   },
 
   // 1, 2, 3, soleil au comptoir. b : ce que fait le barman ; d : part de la pinte bue ; l : hauteur du verre (0 posé, 1 à la bouche).
@@ -118,7 +118,7 @@ export const JEUX = {
       if (i === S.seul) { if (m.b !== 'dos' || m.t > 0) { b.t = rnd(.3, 2.8); return; } if ((b.t -= dt) < 0) this.action(S, i, { k: 'r', f: Math.random() < .25 }); return; }
       if (b.b !== m.b) { b.b = m.b; b.t = m.b === 'dos' ? rnd(.15, .7) : rnd(.32, .85); } if ((b.t -= dt) < 0) m.h[i] = m.b === 'dos' ? 1 : 0;
     },
-    fin(S) { const m = S.mg, o = others(S.seul), g = o.filter(i => m.d[i] >= 1), pris = o.filter(i => !m.v[i]); return g.length ? { perd: { [S.seul]: g.length, ...Object.fromEntries(pris.map(i => [i, 1])) }, gagne: g } : { perd: Object.fromEntries(o.map(i => [i, m.v[i] ? 1 : 2])), gagne: [S.seul], net: pris.length === 3 }; },
+    fin: S => seulContre(S, i => !S.mg.v[i]),
   },
 
   degaine: {
@@ -185,7 +185,7 @@ export const JEUX = {
     action(S, i, a) { const m = S.mg, k = m.d.indexOf(a.n | 0); if (a.k !== 'd' || m.e !== 'cherche' || k < 0 || m.q[k] !== null) return; m.q[k] = i; m.pts[i]++; S.ev(['trouve', i, m.d[k]]); if (m.q.every(q => q !== null)) S.dit('sept', {}, 'fou', 1); },
     tick(S, dt) { const m = S.mg; m.t -= dt; if (m.e === 'cherche') { if (m.t <= 0 || m.q.every(q => q !== null)) { m.e = 'bilan'; m.t = 3.5; } } else if (m.t <= 0) return true; },
     bot(S, i, dt) { const m = S.mg, b = S.bot[i] ||= { t: rnd(3, 11) }; if (m.e !== 'cherche' || (b.t -= dt) > 0) return; b.t = rnd(5, 12); const l = m.d.filter((_, k) => m.q[k] === null); if (l.length) this.action(S, i, { k: 'd', n: pick(l) }); },
-    fin(S) { const p = S.mg.pts, bas = Math.min(...p), haut = Math.max(...p); return bas === haut ? egalite() : { perd: Object.fromEntries(ALL.filter(i => p[i] === bas).map(i => [i, 2])), gagne: ALL.filter(i => p[i] === haut), net: haut >= 4 }; },
+    fin(S) { const p = S.mg.pts, bas = Math.min(...p), haut = Math.max(...p); return bas === haut ? { ...egalite(), v: p } : { v: p, perd: Object.fromEntries(ALL.filter(i => p[i] === bas).map(i => [i, 2])), gagne: ALL.filter(i => p[i] === haut), net: haut >= 4 }; },
   },
 
   vote: {
@@ -200,7 +200,7 @@ export const JEUX = {
       else { if (++m.n >= 2) return true; this.question(S); }
     },
     bot(S, i, dt) { const m = S.mg, b = S.bot[i] ||= { t: rnd(1.5, 5) }; if (m.e === 'vote' && m.v[i] < 0 && (b.t -= dt) < 0) this.action(S, i, { k: 'v', n: pick(others(i)) }); },
-    fin(S) { const t = S.mg.tot, perd = {}; ALL.forEach(i => { if (t[i]) perd[i] = Math.min(3, Math.ceil(t[i] / 2)); }); return { perd, gagne: ALL.filter(i => !t[i]) }; },
+    fin(S) { const t = S.mg.tot, perd = {}; ALL.forEach(i => { if (t[i]) perd[i] = Math.min(3, Math.ceil(t[i] / 2)); }); return { perd, v: t.map(n => -n), lb: t.map(n => n + (n > 1 ? ' votes' : ' vote')), gagne: ALL.filter(i => !t[i]) }; },
   },
 
   pistolets: {
@@ -280,6 +280,8 @@ export const JEUX = {
   },
 };
 const egalite = () => ({ perd: { 0: 1, 1: 1, 2: 1, 3: 1 }, gagne: [], egal: 1 }), duo = (S, g, n) => ({ perd: Object.fromEntries(ALL.filter(i => S.eq[i] !== g).map(i => [i, n])), gagne: ALL.filter(i => S.eq[i] === g), net: n === 3 });
-// Le premier gagne, le dernier boit 2, l'avant-dernier 1. À égalité partout, tout le monde boit 1.
-function classement(p) { const h = Math.max(...p), b = Math.min(...p); if (h === b) return egalite(); const perd = {}, bas = ALL.filter(i => p[i] === b), rang = [...ALL].sort((x, y) => p[x] - p[y]); bas.forEach(i => { perd[i] = 2; }); if (bas.length === 1 && p[rang[1]] < h && p[rang[1]] < p[rang[2]]) perd[rang[1]] = 1; return { perd, gagne: ALL.filter(i => p[i] === h), net: ALL.filter(i => p[i] === h).length === 1 }; }
+// 1 contre 3 : chaque éliminé boit 3 gorgées, le joueur seul en boit 3 moins le nombre d'éliminés. Gagne celui qui ne boit rien.
+function seulContre(S, sorti) { const o = others(S.seul), e = o.filter(sorti), n = 3 - e.length; return { perd: Object.fromEntries([...e.map(i => [i, 3]), ...(n ? [[S.seul, n]] : [])]), gagne: n ? o.filter(i => !e.includes(i)) : [S.seul], net: !n || n === 3, el: e.length }; }
+// v : le score de chacun, pour le classement affiché. Le premier gagne, le dernier boit 2, l'avant-dernier 1. À égalité partout, tout le monde boit 1.
+function classement(p) { const h = Math.max(...p), b = Math.min(...p); if (h === b) return { ...egalite(), v: p }; const perd = {}, bas = ALL.filter(i => p[i] === b), rang = [...ALL].sort((x, y) => p[x] - p[y]); bas.forEach(i => { perd[i] = 2; }); if (bas.length === 1 && p[rang[1]] < h && p[rang[1]] < p[rang[2]]) perd[rang[1]] = 1; return { perd, v: p, gagne: ALL.filter(i => p[i] === h), net: ALL.filter(i => p[i] === h).length === 1 }; }
 export const LISTE = Object.keys(JEUX);

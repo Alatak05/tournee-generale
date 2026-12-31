@@ -137,6 +137,7 @@ export const REPLIQUES = {
     '{a} contre trois, et c\'est les trois qu\'il faut consoler !',
     'Un contre trois, et {a} plie le match ! Vous trois, on en reparle au vestiaire !',
   ],
+  seulmoitie: ['{a} boit {g}, et les éliminés trois chacun ! Voilà ce que j\'appelle un partage !', 'Du beau travail, {a}, mais pas fini ! {g} pour toi, trois par éliminé !', '{a} n\'a pas eu tout le monde : {g} ! Les victimes, c\'est trois chacune !'],
   seulperd: ['{a}, un contre trois, et c\'est le un qui coule ! {g} pour toi !', 'Aïe aïe aïe {a} ! Les trois n\'ont fait qu\'une bouchée de toi !', 'On applaudit {a} pour cette magnifique défaite ! {g} !',
     '{a} voulait la vedette, {a} a eu l\'addition ! {g} !',
     'Trois contre un, c\'est injuste ! Mais qu\'est-ce que c\'est drôle ! {g} pour {a} !',
