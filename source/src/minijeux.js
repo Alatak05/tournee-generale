@@ -8,8 +8,8 @@ export const MODES = { solo: '1 contre 3', ffa: 'Chacun pour soi', duo: '2 contr
 // Terrain des tartes : x de -TX à TX, z de TZ0 (fond) à TZ1.
 export const TX = 2.3, TZ0 = -3.6, TZ1 = .9, TV = 4, VOL = .78, RAYON = 1.045, COFFRES = ['à gauche', 'au milieu', 'à droite'];
 // Arène commune aux pistolets et au cache-cache. PLOTS : obstacles ronds [x, z, rayon].
-export const AX = 2.65, AZ0 = -4.3, AZ1 = 2.3, AC = -1, PLOTS = { pistolets: [[-1.4, -2.7, .5], [1.4, -2.7, .5], [-1.4, .7, .5], [1.4, .7, .5], [0, -1, .5]], aveugle: [[-1.75, -1.1, .55], [1.6, -2.7, .6], [1.5, .9, .55]], videur: [[0, -.4, .45]], braquage: [[-1.3, AC, .5], [1.3, AC, .5]] }, PORTES = [-1.15, 1.15], CAMPS = [AZ1 - .6, AZ0 + .6], BONUS = ['Vie', 'Rafale', 'Vitesse', 'Bouclier'], BV = 5.2;
-const TERRAIN = { tartes: [TX, TZ0, TZ1], pistolets: [AX, AZ0, AZ1], aveugle: [AX, AZ0, AZ1], videur: [AX, -3.95, AZ1], braquage: [AX, AZ0, AZ1] };
+export const AX = 2.65, AZ0 = -4.3, AZ1 = 2.3, AC = -1, PLOTS = { pistolets: [[-1.4, -2.7, .5], [1.4, -2.7, .5], [-1.4, .7, .5], [1.4, .7, .5], [0, -1, .5]], aveugle: [[-1.75, -1.1, .55], [1.6, -2.7, .6], [1.5, .9, .55]], videur: [[0, -.4, .45]] }, PORTES = [-1.15, 1.15], BONUS = ['Vie', 'Rafale', 'Vitesse', 'Bouclier'], BV = 5.2;
+const TERRAIN = { tartes: [TX, TZ0, TZ1], pistolets: [AX, AZ0, AZ1], aveugle: [AX, AZ0, AZ1], videur: [AX, -3.95, AZ1] };
 // Garde un point dans le terrain et hors des obstacles. Même calcul sur l'hôte et sur le téléphone du joueur.
 export function cale(jeu, p) { const [X, a, b] = TERRAIN[jeu]; for (const [x, z, r] of PLOTS[jeu] || []) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), R = r + .34; if (d < R) { const k = d > .001 ? R / d : 1; p.x = x + (d > .001 ? dx * k : R); p.z = z + dz * k; } } p.x = clamp(p.x, -X, X); p.z = clamp(p.z, a, b); return p; }
 // Tartes : ceux qui esquivent se heurtent. Chacun est repoussé moins vite qu'il ne court : on peut gêner et pousser,
@@ -277,26 +277,6 @@ export const JEUX = {
     },
     bot(S, i, dt) { const m = S.mg, b = S.bot[i] ||= { t: rnd(1, 4.5) }; if (m.e === 'choix' && m.r[i] < 0 && (b.t -= dt) < 0) this.action(S, i, { k: 'r', n: Math.random() < .55 ? 0 : Math.random() * 4 | 0 }); },
     fin(S) { const [a, b] = S.mg.pts; return a === b ? egalite() : duo(S, a > b ? 0 : 1, Math.min(3, Math.abs(a - b))); },
-  },
-  braquage: {
-    nom: 'Le braquage', court: 'BRAQUAGE', mode: 'duo', duree: 40, vif: true,
-    regle: () => 'Vole les fûts d\'en face et ramène-les dans ton camp. Touche un voleur : il lâche tout !',
-    init(S) { const m = S.mg = { x: [0, 0, 0, 0], z: [0, 0, 0, 0], v: [1, 1, 1, 1], et: [0, 0, 0, 0], f: [], s: [3, 3] }; [0, 1].forEach(t => { ALL.filter(i => S.eq[i] === t).forEach((i, k) => { m.x[i] = k ? .45 : -.45; m.z[i] = t ? AZ0 + 1.5 : AZ1 - 1.5; }); for (let k = 0; k < 3; k++) m.f.push([(k - 1) * 1.5, CAMPS[t], -1, 0]); }); S.bot = {}; },
-    vitesse: (S, i) => S.mg.et[i] > 0 ? 0 : S.mg.f.some(f => f[2] === i) ? 2.6 : 3.3,
-    entree(S, i, c) { if (!(S.mg.et[i] > 0)) place(S, i, c); },
-    camp: z => Math.abs(z - CAMPS[0]) < .85 ? 0 : Math.abs(z - CAMPS[1]) < .85 ? 1 : -1,
-    tick(S, dt) {
-      const m = S.mg; for (const i of ALL) m.et[i] = Math.max(0, m.et[i] - dt); for (const f of m.f) f[3] = Math.max(0, f[3] - dt);
-      for (const f of m.f) { if (f[2] >= 0) { const i = f[2]; f[0] = m.x[i]; f[1] = m.z[i]; if (this.camp(f[1]) === S.eq[i]) { f[2] = -1; f[3] = .3; f[1] = CAMPS[S.eq[i]]; for (let k = 0; k < 6 && m.f.some(g => g !== f && g[2] < 0 && Math.hypot(g[0] - f[0], g[1] - f[1]) < .6); k++) f[0] = rnd(-2.2, 2.2); S.j[i].s.vol++; S.ev(['butin', i]); if (Math.random() < .6) S.dit('butin', { a: i }, 'fou', 1); } continue; }
-        for (const i of ALL) if (!f[3] && !(m.et[i] > 0) && !m.f.some(g => g[2] === i) && this.camp(f[1]) !== S.eq[i] && Math.hypot(m.x[i] - f[0], m.z[i] - f[1]) < .62) { f[2] = i; S.ev(['prend', i]); break; } }
-      for (const f of m.f) if (f[2] >= 0) for (const k of ALL) if (f[2] >= 0 && S.eq[k] !== S.eq[f[2]] && !(m.et[k] > 0) && Math.hypot(m.x[k] - m.x[f[2]], m.z[k] - m.z[f[2]]) < .72) { const i = f[2]; f[2] = -1; f[3] = .8; m.et[i] = 1; S.ev(['lache', i, k]); S.dit('lache', { a: i, b: k }, 'rire', 1); }
-      m.s = [0, 1].map(t => m.f.filter(f => f[2] < 0 && this.camp(f[1]) === t).length); return m.s.includes(6);
-    },
-    bot(S, i, dt) {
-      const m = S.mg, b = S.bot[i] ||= { t: 0, x: 0, z: 0, d: Math.random() < .5 }; if (m.et[i] > 0) return; b.t -= dt; const t = S.eq[i], charge = m.f.some(f => f[2] === i);
-      if (b.t < 0) { b.t = rnd(.2, .5); const vol = m.f.find(f => f[2] >= 0 && S.eq[f[2]] !== t); if (charge) { b.x = clamp(m.x[i] + rnd(-1, 1), -2.2, 2.2); b.z = CAMPS[t]; } else if (vol && (b.d || Math.random() < .3)) { b.x = vol[0]; b.z = vol[1]; } else { const l = m.f.filter(f => f[2] < 0 && this.camp(f[1]) !== t).sort((p, q) => Math.hypot(p[0] - m.x[i], p[1] - m.z[i]) - Math.hypot(q[0] - m.x[i], q[1] - m.z[i])); if (l[0]) { b.x = l[0][0]; b.z = l[0][1]; } else { b.x = rnd(-2, 2); b.z = AC; } } } vaVers(S, i, b.x, b.z, this.vitesse(S, i) * .9 * dt);
-    },
-    fin(S) { const [a, b] = S.mg.s; return a === b ? egalite() : duo(S, a > b ? 0 : 1, clamp(Math.ceil(Math.abs(a - b) / 2), 1, 3)); },
   },
 };
 const egalite = () => ({ perd: { 0: 1, 1: 1, 2: 1, 3: 1 }, gagne: [], egal: 1 }), duo = (S, g, n) => ({ perd: Object.fromEntries(ALL.filter(i => S.eq[i] !== g).map(i => [i, n])), gagne: ALL.filter(i => S.eq[i] === g), net: n === 3 });

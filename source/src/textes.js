@@ -58,7 +58,6 @@ export const REPLIQUES = {
   parfaite: ['PINTE PARFAITE ! {a}, tu commences lundi !', 'Pile sur le trait, {a} ! J\'ai la larme à l\'œil derrière mes lunettes !', '{a} verse comme un robinet suisse ! Magnifique !'],
   sumo: ['Le comptoir est à VOUS ! Pousse, charge, et regarde où tu mets les pieds !', 'Sumo de comptoir ! La table rétrécit, votre dignité aussi !', 'On monte sur la table ! D\'habitude je l\'interdis, profitez !'],
   videur: ['{a}, ce soir tu prends MA place ! Personne n\'entre, compris ?', 'Le plus beau métier du monde ! {a} aux portes, les resquilleurs en face !', '{a} garde l\'entrée. Je regarde, je note, et je souris !'],
-  braquage: ['On braque mes FÛTS ?! Bon. Que la meilleure équipe gagne !', '{a} et {b} contre les autres voleurs ! Rapportez les fûts, et discrètement !', 'Un fût volé, c\'est un fût gagné ! Je n\'ai rien vu, j\'ai des lunettes !'],
   refoule: ['Pas ce soir, {a} ! {b} a l\'œil !', '{a}, retour au trottoir ! La file, c\'est derrière !', '{b} bloque {a} ! J\'ai la larme à l\'œil, quel talent !',
     '{a}, avec ces baskets ? {b} dit non !',
     '{b} dit « c\'est complet », {a} ! Il reste pourtant trois cents places !',
@@ -73,16 +72,6 @@ export const REPLIQUES = {
   seulchute: ['{a} tombe sans l\'aide de personne ! Du grand art !',
     '{a} quitte la table par ses propres moyens !',
     'Personne n\'a touché {a} ! Même la table s\'excuse !',
-  ],
-  butin: ['{a} rapporte un fût ! Le bar est entre de bonnes mains !', 'Un fût de plus pour {a} ! Pose, et repars !',
-    '{a} livre un fût ! Sans casse, sans facture, sans remords !',
-    'Et hop, un fût pour {a} ! Ça, c\'est du service à domicile !',
-  ],
-  lache: ['{b} fait lâcher {a} ! On ne court pas avec du matériel !', 'Oups, {a} a tout lâché ! Merci {b} !',
-    '{a} lâche le fût ! {b} a crié « contrôle des tickets » !',
-    '{b} récupère mon fût ! {a}, tu récupères ta dignité !',
-    'Un fût par terre, {a} aussi ! Signé {b} !',
-    '{a}, un fût, ça se porte à deux mains. {b} te le rappelle !',
   ],
   attrape: ['{b} attrape {a} ! Dans le noir, et du premier coup !', 'TOUCHÉ ! {a}, il fallait respirer moins fort !', '{a}, la cachette était pourtant excellente. Enfin, non !'],
   atchoum: [
@@ -282,7 +271,7 @@ export const TELEPATHIE = [
 // [clé de statistique, minimum, titre, phrase]
 export const TITRES = [
   ['faux', 2, 'Gâchette Folle', 'Tire d\'abord, lit après'], ['voix', 3, 'Ennemi Public n° 1', 'Balance officielle du groupe'], ['creme', 3, 'Tarte Humaine', 'A tout pris en pleine face'], ['bombe', 2, 'Démineur du Dimanche', 'S\'assoit toujours sur la bombe'],
-  ['deb', 2, 'Tsunami du Comptoir', 'Verse d\'abord, éponge après'], ['vol', 3, 'Cerveau du Braquage', 'Repart toujours avec un fût'], ['tir', 2, 'Cow-boy du Comptoir', 'Tire plus vite que sa soif'], ['pris', 2, 'Discrétion Zéro', 'Se cache comme un sapin de Noël'], ['donne', 3, 'Barman Sadique', 'Très généreux avec le verre des autres'], ['tape', 150, 'Pouces en Feu', 'Le téléphone a porté plainte'], ['ment', 1, 'Menteur en Série', 'Ne lui achetez pas de voiture'], ['bu', 7, 'Gosier en Or', 'A soutenu l\'économie locale'], ['pts', 4, 'Star du Plateau', 'Kader est jaloux'],
+  ['deb', 2, 'Tsunami du Comptoir', 'Verse d\'abord, éponge après'], ['tir', 2, 'Cow-boy du Comptoir', 'Tire plus vite que sa soif'], ['pris', 2, 'Discrétion Zéro', 'Se cache comme un sapin de Noël'], ['donne', 3, 'Barman Sadique', 'Très généreux avec le verre des autres'], ['tape', 150, 'Pouces en Feu', 'Le téléphone a porté plainte'], ['ment', 1, 'Menteur en Série', 'Ne lui achetez pas de voiture'], ['bu', 7, 'Gosier en Or', 'A soutenu l\'économie locale'], ['pts', 4, 'Star du Plateau', 'Kader est jaloux'],
 ];
 export const TITRES_SOFT = ['Capitaine Clair', 'Se souviendra de tout demain'], TITRES_FIN = [['Chameau du Désert', 'A traversé la soirée au sec'], ['Meuble de Luxe', 'Discret mais décoratif'], ['Mystère Ambulant', 'Personne n\'a compris sa stratégie'], ['Figurant Oscarisé', 'Était là, promis']];
 export const BOTS = ['Baby Jo', 'Chatounette', 'Giga Chad', 'Poire', 'Testo'];

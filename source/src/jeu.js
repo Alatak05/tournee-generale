@@ -3,18 +3,19 @@
 import { JEUX, rnd, pick, shuffle } from './minijeux.js';
 import { REPLIQUES, TITRES, TITRES_SOFT, TITRES_FIN, gorgees } from './textes.js';
 const ALL = [0, 1, 2, 3], PAIRES = [[0, 0, 1, 1], [0, 1, 0, 1], [0, 1, 1, 0]];
-export const DUREE = { bienvenue: 6.5, roue: 6, regle: 11, compte: 3, bilan: 5, cadeau: 14, boire: 20 }, PATIENCE = 30, PLAFOND = 10, PIECE = 3; // au plus 10 gorgées d'un coup, même doublées ; la pièce tourne 3 secondes
+export const DUREE = { bienvenue: 6.5, roue: 6, regle: 11, compte: 3, bilan: 5, cadeau: 14, boire: 20 }, PATIENCE = 30, PLAFOND = 10, PIECE = 7; // au plus 10 gorgées d'un coup, même doublées ; la pièce tourne 7 secondes
 export const COLS = ['#2f8dff', '#ff4b4b', '#2fc95a', '#ffc21f'], EQ = ['#ff8a1f', '#a94bff'], NB = 10;
 
 // Dix manches : chacun est seul une fois, chaque paire se forme une fois, et trois « chacun pour soi ». Presque tous les mini-jeux passent à chaque partie.
 function programme() {
-  const seuls = shuffle(ALL), paires = shuffle(PAIRES), par = m => shuffle(Object.keys(JEUX).filter(k => JEUX[k].mode === m)), J = { solo: par('solo'), duo: par('duo'), ffa: par('ffa') };
+  const seuls = shuffle(ALL), paires = shuffle(PAIRES), par = m => shuffle(Object.keys(JEUX).filter(k => JEUX[k].mode === m)), J = { solo: par('solo'), duo: ['telepathie', 'corde'], ffa: par('ffa') };
+  // Trois duos pour que chacun fasse équipe avec chacun : la télépathie revient, avec de nouvelles questions.
   let modes; do modes = shuffle(['solo', 'solo', 'solo', 'solo', 'duo', 'duo', 'duo', 'ffa', 'ffa', 'ffa']); while (modes.some((m, i) => i && m === modes[i - 1]));
   // Tournées générales : la roue s'arrête sur « +2 pour tous » une ou deux fois par partie, et sur « +5 pour tous » une partie sur quatre, vers la fin.
   const plus = Array(NB).fill(0), ou = shuffle([1, 2, 3, 4, 5, 6, 7, 8]); plus[ou[0]] = 2; if (Math.random() < .5) plus[ou[1]] = 2; if (Math.random() < .25) plus[6 + Math.random() * 3 | 0] = 5;
   const n = { solo: 0, duo: 0, ffa: 0 }; return modes.map((m, r) => { const k = n[m]++, jeu = J[m][k % J[m].length]; return { jeu, seul: m === 'solo' ? seuls[k] : -1, eq: m === 'duo' ? paires[k] : null, plus: plus[r] }; });
 }
-const stats = () => ({ bu: 0, donne: 0, passe: 0, faux: 0, voix: 0, creme: 0, bombe: 0, tape: 0, ment: 0, tir: 0, pris: 0, vol: 0, deb: 0, pts: 0 });
+const stats = () => ({ bu: 0, donne: 0, passe: 0, faux: 0, voix: 0, creme: 0, bombe: 0, tape: 0, ment: 0, tir: 0, pris: 0, deb: 0, pts: 0 });
 const joueur = p => ({ pid: p.pid, nom: p.nom, perso: p.perso, bot: p.bot ? 1 : 0, parti: 0, soft: p.soft ? 1 : 0, cul: 0, qd: 0, ack: 0, pret: 0, s: stats() });
 
 export class Jeu {
@@ -74,7 +75,7 @@ export class Jeu {
     if (S.ph === 'boire' && !S.fait[i] && S.du[i] && !S.or.length) {
       const p = S.pf[i];
       // Quitte ou double, une fois par partie : a.c est le côté choisi, le téléphone de l'hôte lance la pièce.
-      if (a.k === 'qd' && !p && !j.qd) { j.qd = 1; S.pf[i] = { c: a.c ? 1 : 0, r: Math.random() < .5 ? 1 : 0, e: 'tourne', t: PIECE }; S.att = 0; this.dit('quitte', { a: i }, 'choc'); return; }
+      if (a.k === 'qd' && !p && !j.qd) { j.qd = 1; S.pf[i] = { c: a.c ? 1 : 0, r: Math.random() < .5 ? 1 : 0, v: Math.random() < .5 ? 1 : 0, e: 'tourne', t: PIECE }; S.att = 0; this.dit('quitte', { a: i }, 'choc'); return; }
       if (a.k === 'donne' && p && p.e === 'donne') { const n = a.n | 0, g = S.du[i]; if (n < 0 || n > 3 || n === i) return; if (S.fait[n]) { S.fait[n] = 0; S.du[n] = 0; S.pf[n] = 0; } S.du[n] = Math.min(PLAFOND, S.du[n] + g); S.du[i] = 0; p.e = 'fini'; p.n = n; S.att = 0; j.s.donne += g; S.ev(['offre', i, n]); this.dit('donne', { a: i, b: n }, 'rire'); return; }
       if (p && (p.e === 'tourne' || (p.e === 'donne' && a.k === 'bu'))) return;
     }
