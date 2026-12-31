@@ -1,7 +1,7 @@
 // Les règles des mini-jeux, sans affichage. S.mg est l'état du mini-jeu : du JSON simple,
 // envoyé tel quel aux autres téléphones. Seul le téléphone hôte exécute ces fonctions.
 // fin(S) rend { perd: { joueur: gorgées }, gagne: [joueurs], net } ; net = victoire écrasante.
-import { FAUX, VRAI, VOTES, TELEPATHIE, EQUIPES } from './textes.js';
+import { FAUX, VRAI, VOTES, TELEPATHIE, EQUIPES } from './textes.js'; import { ALIMENTS, pose, part, vise } from './apero.js';
 export const rnd = (a, b) => a + Math.random() * (b - a), pick = l => l[Math.random() * l.length | 0], shuffle = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
 const ALL = [0, 1, 2, 3], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), others = i => ALL.filter(j => j !== i), fresh = (S, k, list) => { const u = S.vu[k] ||= []; if (u.length >= list.length) u.length = 0; let n; do n = Math.random() * list.length | 0; while (u.includes(n)); u.push(n); return n; };
 export const MODES = { solo: '1 contre 3', ffa: 'Chacun pour soi', duo: '2 contre 2' };
@@ -135,6 +135,23 @@ export const JEUX = {
     },
     bot(S, i, dt) { const m = S.mg, b = S.bot[i] ||= { t: rnd(.8, 3) + m.c * m.d, v: m.c + (rnd(-1, 1) + rnd(-1, 1)) * [.07, .1, .13][m.n] }; if (m.e === 'verse' && m.v[i] === null && (b.t -= dt) < 0) this.action(S, i, { k: 'p', n: m.n, v: Math.max(.05, b.v) }); },
     fin(S) { const m = S.mg, R = classement(m.pts); ALL.forEach(i => { if (m.deb[i]) R.perd[i] = Math.min(3, (R.perd[i] || 0) + m.deb[i]); }); return R; },
+  },
+
+  coupe: {
+    nom: 'La planche apéro', court: 'APÉRO', mode: 'ffa', duree: 55,
+    regle: () => 'Glisse le couteau, puis coupe ! La part de GAUCHE doit faire pile le pourcentage demandé. Trois planches, un seul coup de couteau.',
+    init(S) { S.mg = { n: 0, pts: [0, 0, 0, 0] }; this.planche(S); },
+    // f : l'aliment ; a : son inclinaison ; c : le pourcentage demandé ; k : où chacun a coupé ; v : la part obtenue.
+    planche(S) { const m = S.mg; m.f = fresh(S, 'c', ALIMENTS); m.a = +rnd(-ALIMENTS[m.f].a, ALIMENTS[m.f].a).toFixed(3); do m.c = Math.round(rnd(22, 78)); while (Math.abs(m.c - 50) < 3); m.k = [null, null, null, null]; m.v = [null, null, null, null]; m.e = 'coupe'; m.T = m.t = [14, 11, 9][m.n]; m.der = null; S.bot = {}; },
+    action(S, i, a) { const m = S.mg, x = +a.x; if (a.k !== 'c' || a.n !== m.n || m.e !== 'coupe' || m.k[i] !== null || !(x >= 0 && x <= 640)) return; m.k[i] = +x.toFixed(1); m.v[i] = +part(pose(m.f, m.a), x).toFixed(1); S.ev(['tranche', i]); },
+    ecart: (m, i) => m.v[i] === null ? 999 : Math.abs(m.v[i] - m.c),
+    tick(S, dt) {
+      const m = S.mg; m.t -= dt; if (m.e === 'coupe' && m.v.every(v => v !== null)) m.t = Math.min(m.t, 1.8); if (m.t > 0) return;
+      if (m.e === 'coupe') { m.der = [...ALL].sort((a, b) => this.ecart(m, a) - this.ecart(m, b)); m.der.forEach((i, k) => { if (m.v[i] !== null) m.pts[i] += 3 - k; }); m.e = 'bilan'; m.t = 4.5; const g = m.der[0], q = m.der[3]; S.ev(['tournee', g]); if (this.ecart(m, g) < 1) S.dit('tranche', { a: g }, 'fou', 1); else if (m.v[q] !== null && this.ecart(m, q) > 14) S.dit('boucher', { a: q }, 'rire', 1); }
+      else { if (++m.n >= 3) return true; this.planche(S); }
+    },
+    bot(S, i, dt) { const m = S.mg, b = S.bot[i] ||= { t: rnd(2.5, 6) }; if (m.e === 'coupe' && m.k[i] === null && (b.t -= dt) < 0) this.action(S, i, { k: 'c', n: m.n, x: vise(pose(m.f, m.a), clamp(m.c + (rnd(-1, 1) + rnd(-1, 1)) * 9, 5, 95)) }); },
+    fin(S) { return classement(S.mg.pts); },
   },
 
   vote: {
