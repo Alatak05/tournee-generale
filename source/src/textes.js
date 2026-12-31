@@ -171,6 +171,12 @@ export const REPLIQUES = {
     'Tout le monde pareil ! On se croirait sur une photo de classe ! {g} !',
   ],
   personne: ['Personne ne perd ?! C\'est un bar ou une bibliothèque, ici ?!', 'Zéro perdant ! Le patron va me tuer. Ah non, le patron c\'est moi !'],
+  // Tournées générales de la roue, et quitte ou double.
+  plus2: ['TOURNÉE GÉNÉRALE ! Deux gorgées pour tout le monde, sans exception !', 'La roue régale ! Deux gorgées chacun, et on trinque en se regardant !', 'Deux pour tous ! À L\'Alogène, on ne laisse personne au sec !'],
+  plus5: ['L\'ULTIME TOURNÉE ! Cinq gorgées pour tout le monde ! Même moi, je tremble !', 'CINQ POUR TOUS ! La roue a complètement perdu la tête ! Prenez votre temps !'],
+  quitte: ['{a} tente le QUITTE OU DOUBLE ! La pièce est en l\'air !', 'Oh ! {a} joue sa dignité à pile ou face !', '{a} défie le hasard ! Le hasard a déjà gagné contre plus fort !'],
+  quittegagne: ['{a} GAGNE ! {g} à refiler à la victime de son choix !', 'La pièce aime {a} ! {g} à offrir, choisis bien !'],
+  quitteperd: ['PERDU ! {a}, c\'est doublé : {g} !', 'La pièce a parlé, {a} ! {g}, et sans pleurer !', 'Double dose pour {a} ! {g} ! C\'était pourtant une si belle idée !'],
   // Boire
   cadeau: ['{a}, tu as {g} à offrir ! Venge-toi, c\'est permis !', 'Cadeau, {a} ! {g} à distribuer. Choisis bien tes ennemis !', '{a}, un peu de générosité… avec le verre des AUTRES ! {g} !',
     '{a}, {g} à placer ! Vise bien, et garde ton plus beau sourire !',

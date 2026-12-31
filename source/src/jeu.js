@@ -3,21 +3,23 @@
 import { JEUX, rnd, pick, shuffle } from './minijeux.js';
 import { REPLIQUES, TITRES, TITRES_SOFT, TITRES_FIN, gorgees } from './textes.js';
 const ALL = [0, 1, 2, 3], PAIRES = [[0, 0, 1, 1], [0, 1, 0, 1], [0, 1, 1, 0]];
-export const DUREE = { bienvenue: 6.5, roue: 6, regle: 11, compte: 3, bilan: 5, cadeau: 14, boire: 20 }, PATIENCE = 30;
+export const DUREE = { bienvenue: 6.5, roue: 6, regle: 11, compte: 3, bilan: 5, cadeau: 14, boire: 20 }, PATIENCE = 30, PLAFOND = 10, PIECE = 3; // au plus 10 gorgées d'un coup, même doublées ; la pièce tourne 3 secondes
 export const COLS = ['#2f8dff', '#ff4b4b', '#2fc95a', '#ffc21f'], EQ = ['#ff8a1f', '#a94bff'], NB = 10;
 
 // Dix manches : chacun est seul une fois, chaque paire se forme une fois, et trois « chacun pour soi ». Presque tous les mini-jeux passent à chaque partie.
 function programme() {
   const seuls = shuffle(ALL), paires = shuffle(PAIRES), par = m => shuffle(Object.keys(JEUX).filter(k => JEUX[k].mode === m)), J = { solo: par('solo'), duo: par('duo'), ffa: par('ffa') };
   let modes; do modes = shuffle(['solo', 'solo', 'solo', 'solo', 'duo', 'duo', 'duo', 'ffa', 'ffa', 'ffa']); while (modes.some((m, i) => i && m === modes[i - 1]));
-  const n = { solo: 0, duo: 0, ffa: 0 }; return modes.map(m => { const k = n[m]++, jeu = J[m][k % J[m].length]; return { jeu, seul: m === 'solo' ? seuls[k] : -1, eq: m === 'duo' ? paires[k] : null }; });
+  // Tournées générales : la roue s'arrête sur « +2 pour tous » une ou deux fois par partie, et sur « +5 pour tous » une partie sur quatre, vers la fin.
+  const plus = Array(NB).fill(0), ou = shuffle([1, 2, 3, 4, 5, 6, 7, 8]); plus[ou[0]] = 2; if (Math.random() < .5) plus[ou[1]] = 2; if (Math.random() < .25) plus[6 + Math.random() * 3 | 0] = 5;
+  const n = { solo: 0, duo: 0, ffa: 0 }; return modes.map((m, r) => { const k = n[m]++, jeu = J[m][k % J[m].length]; return { jeu, seul: m === 'solo' ? seuls[k] : -1, eq: m === 'duo' ? paires[k] : null, plus: plus[r] }; });
 }
 const stats = () => ({ bu: 0, donne: 0, passe: 0, faux: 0, voix: 0, creme: 0, bombe: 0, tape: 0, ment: 0, tir: 0, pris: 0, vol: 0, deb: 0, pts: 0 });
-const joueur = p => ({ pid: p.pid, nom: p.nom, perso: p.perso, bot: p.bot ? 1 : 0, parti: 0, soft: p.soft ? 1 : 0, cul: 0, ack: 0, pret: 0, s: stats() });
+const joueur = p => ({ pid: p.pid, nom: p.nom, perso: p.perso, bot: p.bot ? 1 : 0, parti: 0, soft: p.soft ? 1 : 0, cul: 0, qd: 0, ack: 0, pret: 0, s: stats() });
 
 export class Jeu {
   // mem : répliques et questions déjà sorties lors des parties d'avant.
-  constructor(joueurs, mem = {}) { this.S = { n: 0, ph: 'bienvenue', left: DUREE.bienvenue, r: -1, nb: NB, prog: programme(), j: joueurs.map(joueur), jeu: '', seul: -1, eq: null, mg: null, res: null, du: [0, 0, 0, 0], fait: [0, 0, 0, 0], or: [], cad: null, dire: { n: 0, t: '', m: 'fou' }, evs: [], evn: 0, vu: mem.vu ||= {}, joue: {}, clock: 0, ditA: 0, att: 0 }; this.lier(mem); this.dit('bienvenue', { a: 0, b: 1 }, 'fou'); }
+  constructor(joueurs, mem = {}) { this.S = { n: 0, ph: 'bienvenue', left: DUREE.bienvenue, r: -1, nb: NB, prog: programme(), j: joueurs.map(joueur), jeu: '', seul: -1, eq: null, mg: null, res: null, du: [0, 0, 0, 0], fait: [0, 0, 0, 0], pf: [0, 0, 0, 0], plus: 0, or: [], cad: null, dire: { n: 0, t: '', m: 'fou' }, evs: [], evn: 0, vu: mem.vu ||= {}, joue: {}, clock: 0, ditA: 0, att: 0 }; this.lier(mem); this.dit('bienvenue', { a: 0, b: 1 }, 'fou'); }
   static reprend(S, mem = {}) { const g = Object.create(Jeu.prototype); g.S = S; g.lier(mem); return g; }
   // Outils donnés aux mini-jeux ; non énumérables, donc jamais envoyés sur le réseau.
   lier(mem) { const S = this.S; for (const [k, v] of Object.entries({ ev: e => { S.evs.push([++S.evn, ...e]); if (S.evs.length > 16) S.evs.shift(); }, dit: (...a) => this.dit(...a), bot: {} })) Object.defineProperty(S, k, { value: v, enumerable: false, writable: true, configurable: true }); this.recent = mem.dit ||= {}; }
@@ -31,15 +33,17 @@ export class Jeu {
   lire() { return 1.2 + this.S.dire.t.length / 16; }
   va(ph, t = DUREE[ph]) { const S = this.S; S.ph = ph; S.left = t; S.att = 0; for (const j of S.j) j.pret = 0; }
   // Essai solo : lance tout de suite le mini-jeu choisi.
-  choisit(jeu) { const S = this.S, m = JEUX[jeu].mode; S.r = Math.min(S.nb - 1, Math.max(0, S.r)); Object.assign(S.prog[S.r], { jeu, seul: m === 'solo' ? (Math.random() < .5 ? 0 : 1 + Math.random() * 3 | 0) : -1, eq: m === 'duo' ? pick(PAIRES) : null }); S.r--; this.manche(); }
+  choisit(jeu) { const S = this.S, m = JEUX[jeu].mode; S.r = Math.min(S.nb - 1, Math.max(0, S.r)); Object.assign(S.prog[S.r], { jeu, seul: m === 'solo' ? (Math.random() < .5 ? 0 : 1 + Math.random() * 3 | 0) : -1, eq: m === 'duo' ? pick(PAIRES) : null, plus: 0 }); S.r--; this.manche(); }
   humain(i) { const j = this.S.j[i]; return !j.bot && !j.parti; }
   // Ceux qui doivent boire et n'ont pas encore appuyé.
   assoiffes() { const S = this.S; return ALL.filter(i => (S.du[i] || S.or.includes(i)) && !S.fait[i]); }
   tousPrets() { return ALL.every(i => !this.humain(i) || this.S.j[i].pret); }
 
-  manche() {
-    const S = this.S; S.r++; S.cad = S.res = S.mg = null; S.du = [0, 0, 0, 0]; S.fait = [0, 0, 0, 0]; S.or = []; if (S.r >= S.nb) return this.culsec();
-    const p = S.prog[S.r]; Object.assign(S, { jeu: p.jeu, seul: p.seul, eq: p.eq }); this.va('roue'); this.dit(S.r === S.nb - 1 ? 'finale' : 'roue', { a: Math.random() * 4 | 0 });
+  verres() { const S = this.S; S.du = [0, 0, 0, 0]; S.fait = [0, 0, 0, 0]; S.pf = [0, 0, 0, 0]; S.or = []; }
+  manche() { const S = this.S; S.r++; if (S.r >= S.nb) { S.cad = S.res = S.mg = null; S.plus = 0; this.verres(); return this.culsec(); } S.plus = S.prog[S.r].plus || 0; this.tourne(); }
+  // La roue : un mini-jeu, ou une tournée générale (S.plus), après laquelle elle tourne encore.
+  tourne() {
+    const S = this.S, p = S.prog[S.r]; S.cad = S.res = S.mg = null; this.verres(); Object.assign(S, { jeu: p.jeu, seul: p.seul, eq: p.eq }); this.va('roue'); this.dit(S.r === S.nb - 1 ? 'finale' : 'roue', { a: Math.random() * 4 | 0 });
   }
   regle() { const S = this.S, J = JEUX[S.jeu], v = J.mode === 'solo' ? { a: S.seul } : J.mode === 'duo' ? { a: ALL.find(i => !S.eq[i]), b: ALL.filter(i => !S.eq[i])[1] } : { a: Math.random() * 4 | 0 }; this.va('regle', S.joue[S.jeu] ? 9 : DUREE.regle); this.dit(J.mode === 'solo' && Math.random() < .3 ? 'seul' : S.jeu, v); S.joue[S.jeu] = 1; }
   bilan() {
@@ -48,7 +52,7 @@ export class Jeu {
     // Une victoire nette donne souvent des gorgées à offrir .
     if (R.gagne.length && !R.egal && Math.random() < (R.net ? .8 : .3)) S.cad = { q: pick(R.gagne), n: 1 + (Math.random() < .5 ? 1 : 0), d: [0, 0, 0, 0] };
   }
-  boire() { const S = this.S; if (!S.du.some(v => v)) return this.manche(); this.va('boire'); { const s = ALL.filter(i => S.du[i] && S.j[i].soft); if (s.length && Math.random() < .5) this.dit('soft', { a: pick(s) }); else this.dit('boire'); } }
+  boire() { const S = this.S; if (!S.du.some(v => v)) return this.manche(); this.va('boire'); if (S.plus) this.dit('plus' + S.plus, {}, S.plus > 2 ? 'choc' : 'rire'); else { const s = ALL.filter(i => S.du[i] && S.j[i].soft); if (s.length && Math.random() < .5) this.dit('soft', { a: pick(s) }); else this.dit('boire'); } }
   // Une seule fois, à la toute fin : le cul sec doré est pour le ou les derniers au classement.
   culsec() {
     const S = this.S, bas = Math.min(...S.j.map(j => j.s.pts)), noms = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1]; S.or = ALL.filter(i => S.j[i].s.pts === bas); S.or.forEach(i => { S.j[i].cul++; }); this.va('boire'); S.ev(['or', S.or[0]]);
@@ -67,6 +71,13 @@ export class Jeu {
     if (S.ph === 'jeu') return JEUX[S.jeu].action?.(S, i, a);
     if (S.ph === 'cadeau' && a.k === 'offre' && S.cad.q === i && S.cad.n > 0) { const n = a.n | 0; if (n < 0 || n > 3 || n === i) return; S.cad.n--; S.cad.d[n]++; S.du[n]++; j.s.donne++; S.ev(['offre', i, n]); this.dit('donne', { a: i, b: n }, 'rire'); if (!S.cad.n) S.left = Math.min(S.left, 3.6); return; }
     if (S.ph === 'cadeau' && a.k === 'rien' && S.cad.q === i) { S.cad.n = 0; S.left = Math.min(S.left, 2.6); this.dit('radin', { a: i }); return; }
+    if (S.ph === 'boire' && !S.fait[i] && S.du[i] && !S.or.length) {
+      const p = S.pf[i];
+      // Quitte ou double, une fois par partie : a.c est le côté choisi, le téléphone de l'hôte lance la pièce.
+      if (a.k === 'qd' && !p && !j.qd) { j.qd = 1; S.pf[i] = { c: a.c ? 1 : 0, r: Math.random() < .5 ? 1 : 0, e: 'tourne', t: PIECE }; S.att = 0; this.dit('quitte', { a: i }, 'choc'); return; }
+      if (a.k === 'donne' && p && p.e === 'donne') { const n = a.n | 0, g = S.du[i]; if (n < 0 || n > 3 || n === i) return; if (S.fait[n]) { S.fait[n] = 0; S.du[n] = 0; S.pf[n] = 0; } S.du[n] = Math.min(PLAFOND, S.du[n] + g); S.du[i] = 0; p.e = 'fini'; p.n = n; S.att = 0; j.s.donne += g; S.ev(['offre', i, n]); this.dit('donne', { a: i, b: n }, 'rire'); return; }
+      if (p && (p.e === 'tourne' || (p.e === 'donne' && a.k === 'bu'))) return;
+    }
     if (S.ph === 'boire' && (a.k === 'bu' || a.k === 'passe') && !S.fait[i] && (S.du[i] || S.or.includes(i))) { S.fait[i] = a.k === 'bu' ? 1 : 2; if (a.k === 'bu') { if (S.or.includes(i)) j.s.or = 1; else j.s.bu += S.du[i]; S.ev(['bu', i]); } else { j.s.passe++; this.dit('passe', { a: i }); } return; }
     // Quelqu'un a posé son téléphone : après un moment, les autres peuvent continuer sans lui.
     if (S.ph === 'boire' && a.k === 'saute' && S.att >= PATIENCE) { const l = this.assoiffes(); if (!l.includes(i)) l.forEach(q => { S.fait[q] = 2; }); }
@@ -78,14 +89,15 @@ export class Jeu {
     S.left -= dt; for (const i of ALL) if (!this.humain(i)) this.robot(i, dt);
     if (S.ph === 'jeu') { const J = JEUX[S.jeu], fini = J.tick(S, dt); if (fini || S.left <= 0) this.bilan(); return; }
     // Pas de limite de temps : la partie attend que chaque buveur ait appuyé.
-    if (S.ph === 'boire') { if (this.assoiffes().length) { S.left = DUREE.boire; S.att += dt; return; } S.left = Math.min(S.left, S.fait.includes(1) ? 4.6 + .7 * Math.max(0, ...S.du.map((d, i) => S.fait[i] === 1 ? d - 3 : 0)) : 1.6); if (S.left <= 0) { if (S.or.length) this.podium(); else this.manche(); } return; }
+    if (S.ph === 'boire') for (const i of ALL) { const p = S.pf[i]; if (!p || p.e !== 'tourne' || (p.t -= dt) > 0) continue; S.att = 0; if (p.c === p.r) { p.e = 'donne'; this.dit('quittegagne', { a: i, g: S.du[i] }); } else { p.e = 'perdu'; S.du[i] = Math.min(PLAFOND, S.du[i] * 2); this.dit('quitteperd', { a: i, g: S.du[i] }, 'rire'); } S.ev(['piece', i, p.c === p.r ? 1 : 0]); }
+    if (S.ph === 'boire') { if (this.assoiffes().length) { S.left = DUREE.boire; S.att += dt; return; } S.left = Math.min(S.left, S.fait.includes(1) ? 4.6 + .7 * Math.max(0, ...S.du.map((d, i) => S.fait[i] === 1 ? d - 3 : 0)) : 1.6); if (S.left <= 0) { if (S.or.length) this.podium(); else if (S.plus) { S.plus = 0; this.tourne(); } else this.manche(); } return; }
     if (S.ph === 'regle' && this.tousPrets()) S.left = Math.min(S.left, .3);
     if (S.left > 0) return;
-    if (S.ph === 'bienvenue') this.manche(); else if (S.ph === 'roue') this.regle(); else if (S.ph === 'regle') { this.va('compte'); JEUX[S.jeu].init(S); S.ev(['compte']); } else if (S.ph === 'compte') { this.va('jeu', JEUX[S.jeu].duree); S.ev(['go']); }
+    if (S.ph === 'bienvenue') this.manche(); else if (S.ph === 'roue') { if (S.plus) { S.du = [S.plus, S.plus, S.plus, S.plus]; this.boire(); } else this.regle(); } else if (S.ph === 'regle') { this.va('compte'); JEUX[S.jeu].init(S); S.ev(['compte']); } else if (S.ph === 'compte') { this.va('jeu', JEUX[S.jeu].duree); S.ev(['go']); }
     else if (S.ph === 'bilan') { if (S.cad) { this.va('cadeau'); this.dit('cadeau', { a: S.cad.q, g: S.cad.n }); } else this.boire(); } else if (S.ph === 'cadeau') this.boire();
   }
   robot(i, dt) {
-    const S = this.S, j = S.j[i]; if (S.ph === 'jeu') return JEUX[S.jeu].bot(S, i, dt); this.rt ||= []; const k = S.ph + S.r; if (this.rk !== k) { this.rk = k; this.rt = ALL.map(() => rnd(1.5, 4)); } if ((this.rt[i] -= dt) > 0) return; this.rt[i] = rnd(1, 1.6);
-    if (S.ph === 'cadeau' && S.cad.q === i && S.cad.n) { this.action(i, { k: 'offre', n: pick(ALL.filter(n => n !== i)) }); } if (S.ph === 'boire') this.action(i, { k: !j.parti && Math.random() < .93 ? 'bu' : 'passe' });
+    const S = this.S, j = S.j[i]; if (S.ph === 'jeu') return JEUX[S.jeu].bot(S, i, dt); this.rt ||= []; const k = S.ph + S.r + S.plus; if (this.rk !== k) { this.rk = k; this.rt = ALL.map(() => rnd(1.5, 4)); } if ((this.rt[i] -= dt) > 0) return; this.rt[i] = rnd(1, 1.6);
+    if (S.ph === 'cadeau' && S.cad.q === i && S.cad.n) { this.action(i, { k: 'offre', n: pick(ALL.filter(n => n !== i)) }); } if (S.ph === 'boire' && !S.fait[i] && !j.parti && S.pf[i]?.e === 'donne') this.action(i, { k: 'donne', n: pick(ALL.filter(n => n !== i)) }); else if (S.ph === 'boire' && !S.fait[i] && !j.parti && !j.qd && S.du[i] && !S.or.length && Math.random() < .15) this.action(i, { k: 'qd', c: Math.random() < .5 ? 1 : 0 }); else if (S.ph === 'boire') this.action(i, { k: !j.parti && Math.random() < .93 ? 'bu' : 'passe' });
   }
 }
