@@ -142,10 +142,10 @@ const JEU = {
   chrono: (S, m, i) => {
     const sec = (v, d) => v.toFixed(d).replace('.', ',') + ' s', but = `${String(m.c).replace('.', ',')} secondes`;
     if (m.e === 'bilan') return { k: 'chr' + m.n, h: `<div class="boite"><small>Manche ${m.n + 1} sur 3</small><h2>Il fallait ${but}</h2><div class="titres">${m.der.map((q, r) => { const e = m.k[q] - m.c; return `<div style="--c:${COLS[q]}" data-q="${q}"><i>${r + 1}</i>${img(q)}<b></b><u>${sec(m.k[q], 2)}<br>${Math.abs(e) < .005 ? 'Parfait !' : (e > 0 ? '+' : '−') + sec(Math.abs(e), 2)}</u></div>`; }).join('')}</div></div>`, f: z => z.querySelectorAll('[data-q]').forEach(d => { d.querySelector('b').textContent = nom(+d.dataset.q); }) };
-    if (m.e === 'annonce') return { k: 'cha' + S.r + m.n, h: `<div class="boite"><small>Manche ${m.n + 1} sur 3 : temps à deviner</small><h2 class="but">${but}</h2><p>Prépare-toi, le chrono va partir…</p></div>` };
-    return { k: 'chj' + S.r + m.n, h: `<div class="astuce txt" id="chT">C'est parti ! Appuie à ${but}</div><button class="stop" id="stop">STOP !</button>`, f: () => {
+    if (m.e === 'annonce') return { k: 'cha' + S.r + m.n, h: `<div class="boite"><small>Manche ${m.n + 1} sur 3 : temps à deviner</small><h2 class="but">${but}</h2><div class="mini" id="rebours"></div></div>` };
+    return { k: 'chj' + S.r + m.n, h: `<div class="mini" id="mini">0,0</div><div class="astuce txt" id="chT">Appuie à ${but}</div><button class="stop" id="stop">STOP !</button>`, f: () => {
       const b = $('stop'), n = m.n, tard = m.c + JEUX.chrono.MAX - m.t + now() - G.a, t0 = performance.now() - (tard > 1 ? tard * 1000 : 0), fini = () => { b.disabled = true; b.textContent = '?'; $('chT').textContent = 'C\'est noté ! Ne dis rien aux autres…'; };
-      if (m.k[i] !== null) return fini(); if (tard < 1) { joue('go'); grand('GO !'); }
+      if (m.k[i] !== null) return fini(); G.chr = t0; if (tard < 1) joue('go');
       b.onpointerdown = e => { e.preventDefault(); if (b.disabled) return; const v = (performance.now() - t0) / 1000; if (v < .4) return; G.ordre({ k: 't', n, v: +v.toFixed(2) }); fini(); }; // aucun bruit : les autres sont dans la même pièce
     } };
   },
@@ -173,6 +173,11 @@ function vivant(S, i, left) {
     if (solo && $('retour')) { const b = $('retour'), x = libre && att > 0 ? `Encore ${Math.max(.1, att).toFixed(1).replace('.', ',')} s` : 'Retourne-toi !'; if (b.textContent !== x) b.textContent = x; if (now() - (G.solA || 0) > .5) { b.disabled = !pret; $('feinte').disabled = !libre; } } const jus = document.querySelector('#solP .jus'); if (jus) jus.style.height = (1 - m.d[i]) * 100 + '%';
     // Le barman n'entend que des glouglous, sans savoir qui boit.
     const boivent = m.l.filter((l, k) => k !== S.seul && l >= 1).length; if (boivent && now() - (G.glouA || 0) > (solo ? 1.1 : .55) && (solo || G.tapes)) { G.glouA = now(); joue('gorgee'); }
+  }
+  // Le chrono : 3, 2, 1, puis il se montre une seconde, pour donner le rythme, et disparaît.
+  if (S.jeu === 'chrono') {
+    const r = $('rebours'), c = $('mini'); if (r) { const x = m.t - (now() - G.a), n = x > 3.05 ? '' : String(borne(Math.ceil(x), 1, 3)); if (r.textContent !== n) { r.textContent = n; r.classList.remove('bat'); void r.offsetWidth; r.classList.add('bat'); if (n) joue('seconde'); } }
+    if (c && m.k[i] === null) { const v = (performance.now() - G.chr) / 1000, x = v < 1 ? v.toFixed(1).replace('.', ',') : v < 1.25 ? '1,0' : '?'; if (c.textContent !== x) { c.textContent = x; c.classList.toggle('cache', x === '?'); } } else if (c && c.textContent !== '?') { c.textContent = '?'; c.classList.add('cache'); }
   }
   if (S.jeu === 'corde') { const e = document.querySelector('.force i'); if (e) e.style.left = 50 + borne(m.p, -1, 1) * 46 + '%'; }
   if (S.jeu === 'degaine' && m.e !== 'bilan') { const k = m.n + '|' + m.k; if (G.motK !== k) { G.motK = k; const e = document.querySelector('.mot'); if (e) { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; e.textContent = m.txt; e.parentNode.style.background = m.txt ? ['#e3269a', '#1f8fd0', '#ff8a1f', '#2fa050'][m.c] : '#4a2a86'; G.t0 = 0; if (m.txt === VRAI) requestAnimationFrame(() => { G.t0 = performance.now(); }); } } }

@@ -181,11 +181,11 @@ export const JEUX = {
 
   chrono: {
     nom: 'Le chrono invisible', court: 'CHRONO', mode: 'ffa', duree: 50,
-    regle: () => 'On te donne un temps, le chrono part mais personne ne le voit. Appuie quand tu penses que le temps est atteint ! Trois manches, et le dernier boit 2 gorgées.',
+    regle: () => 'On te donne un temps. Le chrono part, puis disparaît après 1 seconde ! Appuie quand tu penses que le temps est atteint. Trois manches, et le dernier boit 2 gorgées.',
     init(S) { S.mg = { n: 0, ec: [0, 0, 0, 0] }; this.temps(S); },
     // c : le temps à deviner ; k : ce que chacun a mesuré ; ec : écarts cumulés, en secondes. MAX : au-delà de c, c'est trop tard.
     MAX: 6,
-    temps(S) { const m = S.mg; m.c = [pick([4, 5, 6]), pick([7, 8, 9, 10]), pick([3.5, 6.5, 8.5, 11])][m.n]; m.k = [null, null, null, null]; m.e = 'annonce'; m.t = 3; m.der = null; S.bot = {}; },
+    temps(S) { const m = S.mg; m.c = [pick([4, 5, 6]), pick([7, 8, 9, 10]), pick([3.5, 6.5, 8.5, 11])][m.n]; m.k = [null, null, null, null]; m.e = 'annonce'; m.t = 4; m.der = null; S.bot = {}; },
     // Chaque téléphone mesure lui-même : la connexion ne compte pas. Aucun événement : les autres ne doivent rien deviner.
     action(S, i, a) { const m = S.mg, v = +a.v; if (a.k !== 't' || a.n !== m.n || m.e !== 'court' || m.k[i] !== null || !(v >= 0)) return; m.k[i] = +Math.min(m.c + this.MAX, v).toFixed(2); },
     ecart: (m, i) => +Math.abs(m.k[i] - m.c).toFixed(2),
