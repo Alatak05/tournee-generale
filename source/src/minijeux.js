@@ -8,7 +8,7 @@ export const MODES = { solo: '1 contre 3', ffa: 'Chacun pour soi', duo: '2 contr
 // Terrain des tartes : x de -TX à TX, z de TZ0 (fond) à TZ1.
 export const TX = 2.3, TZ0 = -3.6, TZ1 = .9, TV = 4, VOL = .78, RAYON = 1.045, COFFRES = ['à gauche', 'au milieu', 'à droite'];
 // Arène commune aux pistolets et au cache-cache. PLOTS : obstacles ronds [x, z, rayon].
-export const AX = 2.65, AZ0 = -4.3, AZ1 = 2.3, AC = -1, PLOTS = { pistolets: [[-1.4, -2.7, .5], [1.4, -2.7, .5], [-1.4, .7, .5], [1.4, .7, .5], [0, -1, .5]], aveugle: [[-1.75, -1.1, .55], [1.6, -2.7, .6], [1.5, .9, .55]], videur: [[0, -.4, .45]], braquage: [[-1.3, AC, .5], [1.3, AC, .5]] }, PORTES = [-1.5, 1.5], CAMPS = [AZ1 - .6, AZ0 + .6], BONUS = ['Vie', 'Rafale', 'Vitesse', 'Bouclier'], BV = 5.2;
+export const AX = 2.65, AZ0 = -4.3, AZ1 = 2.3, AC = -1, PLOTS = { pistolets: [[-1.4, -2.7, .5], [1.4, -2.7, .5], [-1.4, .7, .5], [1.4, .7, .5], [0, -1, .5]], aveugle: [[-1.75, -1.1, .55], [1.6, -2.7, .6], [1.5, .9, .55]], videur: [[0, -.4, .45]], braquage: [[-1.3, AC, .5], [1.3, AC, .5]] }, PORTES = [-1.15, 1.15], CAMPS = [AZ1 - .6, AZ0 + .6], BONUS = ['Vie', 'Rafale', 'Vitesse', 'Bouclier'], BV = 5.2;
 const TERRAIN = { tartes: [TX, TZ0, TZ1], pistolets: [AX, AZ0, AZ1], aveugle: [AX, AZ0, AZ1], videur: [AX, -3.95, AZ1], braquage: [AX, AZ0, AZ1] };
 // Garde un point dans le terrain et hors des obstacles. Même calcul sur l'hôte et sur le téléphone du joueur.
 export function cale(jeu, p) { const [X, a, b] = TERRAIN[jeu]; for (const [x, z, r] of PLOTS[jeu] || []) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), R = r + .34; if (d < R) { const k = d > .001 ? R / d : 1; p.x = x + (d > .001 ? dx * k : R); p.z = z + dz * k; } } p.x = clamp(p.x, -X, X); p.z = clamp(p.z, a, b); return p; }
@@ -85,7 +85,7 @@ export const JEUX = {
     nom: 'Le videur', court: 'VIDEUR', mode: 'solo', duree: 26, vif: true,
     regle: (S, i) => i === S.seul ? 'Tu gardes les deux portes ! Glisse ton doigt et touche ceux qui essaient d\'entrer.' : 'Faufile-toi par une des deux portes sans te faire toucher. Touché, tu repars du trottoir !',
     init(S) { const m = S.mg = { x: [0, 0, 0, 0], z: [0, 0, 0, 0], v: [1, 1, 1, 1], tp: [0, 0, 0, 0], et: [0, 0, 0, 0], n: 0 }; m.z[S.seul] = -2.6; others(S.seul).forEach((i, k) => { m.x[i] = (k - 1) * 1.7; m.z[i] = AZ1; }); S.bot = {}; },
-    vitesse: (S, i) => !S.mg.v[i] || S.mg.et[i] > 0 ? 0 : i === S.seul ? 3.5 : 2.75,
+    vitesse: (S, i) => !S.mg.v[i] || S.mg.et[i] > 0 ? 0 : i === S.seul ? 3.025 : 2.75,
     entree(S, i, c) { const m = S.mg; if (m.v[i] && !(m.et[i] > 0) && (c[6] === undefined || c[6] === m.tp[i])) place(S, i, c); },
     tick(S, dt) {
       const m = S.mg, s = S.seul; for (const i of others(s)) { if (!m.v[i]) continue; m.et[i] = Math.max(0, m.et[i] - dt); if (Math.hypot(m.x[i] - m.x[s], m.z[i] - m.z[s]) < .85 && m.z[i] < 1.2) { S.ev(['refoule', i, m.x[i], m.z[i]]); m.z[i] = AZ1; m.x[i] = clamp(m.x[i], -2.2, 2.2); m.et[i] = 1.1; m.tp[i]++; S.dit('refoule', { a: i, b: s }, 'rire', 1); } else if (m.z[i] < -3.72 && PORTES.some(x => Math.abs(m.x[i] - x) < .55)) { m.v[i] = 0; m.n++; S.ev(['entre', i]); S.dit('entre', { a: i }, 'fou', 1); } } return others(s).every(i => !m.v[i]);
@@ -93,7 +93,7 @@ export const JEUX = {
     bot(S, i, dt) {
       const m = S.mg, b = S.bot[i] ||= { t: rnd(0, .8), x: m.x[i], z: m.z[i], p: pick(PORTES) }; b.t -= dt; if (!m.v[i] || m.et[i] > 0) return; const v = this.vitesse(S, i) * .92 * dt;
       if (i === S.seul) { if (b.t < 0) { b.t = rnd(.12, .3); const l = others(i).filter(k => m.v[k] && !(m.et[k] > 0)).sort((a, c) => m.z[a] - m.z[c])[0]; if (l !== undefined && m.z[l] < .7) { b.x = m.x[l]; b.z = m.z[l] - .15; } else { b.x = 0; b.z = -2.8; } } vaVers(S, i, b.x, b.z, v); return; }
-      const loin = Math.abs(m.x[S.seul] - b.p) > 1.5; if (b.t < 0) { b.t = rnd(.4, 1); if (!loin && m.z[i] > -1.5) b.p = Math.random() < .6 ? -b.p : b.p; b.va = loin || Math.random() < .35; } vaVers(S, i, b.p + (b.va ? 0 : rnd(-.5, .5)), b.va ? -3.9 : 1, v);
+      const loin = Math.abs(m.x[S.seul] - b.p) > PORTES[1]; if (b.t < 0) { b.t = rnd(.4, 1); if (!loin && m.z[i] > -1.5) b.p = Math.random() < .6 ? -b.p : b.p; b.va = loin || Math.random() < .35; } vaVers(S, i, b.p + (b.va ? 0 : rnd(-.5, .5)), b.va ? -3.9 : 1, v);
     },
     fin(S) { const o = others(S.seul), d = o.filter(i => !S.mg.v[i]); return d.length ? { perd: { [S.seul]: d.length }, gagne: d } : { perd: Object.fromEntries(o.map(i => [i, 2])), gagne: [S.seul], net: 1 }; },
   },
