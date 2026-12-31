@@ -5,7 +5,7 @@ Jeu télé d'ambiance pour 4 adultes, chacun sur son téléphone, dans la même 
 Le site publié est à la racine. Le code est dans `source/` ; les chemins ci-dessous partent de là.
 
 - `src/textes.js` : **tous les textes** : nom du jeu, nom du présentateur, répliques, questions, titres
-- `src/minijeux.js` : les règles des 14 mini-jeux (un bloc par jeu ; en ajouter un l'ajoute aussi à la roue)
+- `src/minijeux.js` : les règles des 15 mini-jeux (un bloc par jeu ; en ajouter un l'ajoute aussi à la roue)
 - `src/jeu.js` : le déroulement (roue, manches, gorgées, cul sec, podium) ; durées et limites en haut du fichier
 - `src/modeles.js`, `src/rendu.js` : personnages, plateau et effets 3D (three.js)
 - `src/sons.js` : bruitages et musique, générés par le code (Kader parle seulement dans ses bulles)
@@ -13,6 +13,7 @@ Le site publié est à la racine. Le code est dans `source/` ; les chemins ci-de
 - `src/charge.js`, `src/sw.js` : chargement qui insiste sur un mauvais réseau, copie gardée dans le téléphone
 - `src/test.html` : page de diagnostic (`/test.html`) à ouvrir sur un téléphone qui n'arrive pas à jouer
 - `src/apero.js` : la planche apéro, forme des aliments et calcul des parts
+- `src/affiches.js` : les 7 différences, deux scènes et leurs détails
 - `src/main.js` : écrans, commandes, salon
 
 `node icone.mjs` redessine l'icône d'application (`src/icones/`).

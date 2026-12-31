@@ -1,7 +1,7 @@
 // Les règles des mini-jeux, sans affichage. S.mg est l'état du mini-jeu : du JSON simple,
 // envoyé tel quel aux autres téléphones. Seul le téléphone hôte exécute ces fonctions.
 // fin(S) rend { perd: { joueur: gorgées }, gagne: [joueurs], net } ; net = victoire écrasante.
-import { FAUX, VRAI, VOTES, TELEPATHIE, EQUIPES } from './textes.js'; import { ALIMENTS, pose, part, vise } from './apero.js';
+import { FAUX, VRAI, VOTES, TELEPATHIE, EQUIPES } from './textes.js'; import { ALIMENTS, pose, part, vise } from './apero.js'; import { SCENES } from './affiches.js';
 export const rnd = (a, b) => a + Math.random() * (b - a), pick = l => l[Math.random() * l.length | 0], shuffle = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
 const ALL = [0, 1, 2, 3], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), others = i => ALL.filter(j => j !== i), fresh = (S, k, list) => { const u = S.vu[k] ||= []; if (u.length >= list.length) u.length = 0; let n; do n = Math.random() * list.length | 0; while (u.includes(n)); u.push(n); return n; };
 export const MODES = { solo: '1 contre 3', ffa: 'Chacun pour soi', duo: '2 contre 2' };
@@ -175,6 +175,17 @@ export const JEUX = {
     },
     bot(S, i, dt) { const m = S.mg, b = S.bot[i] ||= { t: rnd(2.5, 6) }; if (m.e === 'coupe' && m.k[i] === null && (b.t -= dt) < 0) this.action(S, i, { k: 'c', n: m.n, x: vise(pose(m.f, m.a), clamp(m.c + (rnd(-1, 1) + rnd(-1, 1)) * 9, 5, 95)) }); },
     fin(S) { return classement(S.mg.pts); },
+  },
+
+  differences: {
+    nom: 'Les 7 différences', court: '7 DIFF', mode: 'ffa', duree: 30,
+    regle: () => 'Deux affiches, 7 différences, 20 secondes. Touche-les avant les autres : une différence trouvée est prise ! Le dernier boit 2 gorgées.',
+    // s : la scène ; d : les 7 détails modifiés, les mêmes pour tous ; q : qui a trouvé chacun.
+    init(S) { const s = fresh(S, 'a', SCENES); S.mg = { s, d: shuffle(SCENES[s].e.map((_, i) => i)).slice(0, 7), q: Array(7).fill(null), pts: [0, 0, 0, 0], e: 'cherche', t: 20 }; S.bot = {}; },
+    action(S, i, a) { const m = S.mg, k = m.d.indexOf(a.n | 0); if (a.k !== 'd' || m.e !== 'cherche' || k < 0 || m.q[k] !== null) return; m.q[k] = i; m.pts[i]++; S.ev(['trouve', i, m.d[k]]); if (m.q.every(q => q !== null)) S.dit('sept', {}, 'fou', 1); },
+    tick(S, dt) { const m = S.mg; m.t -= dt; if (m.e === 'cherche') { if (m.t <= 0 || m.q.every(q => q !== null)) { m.e = 'bilan'; m.t = 3.5; } } else if (m.t <= 0) return true; },
+    bot(S, i, dt) { const m = S.mg, b = S.bot[i] ||= { t: rnd(3, 11) }; if (m.e !== 'cherche' || (b.t -= dt) > 0) return; b.t = rnd(5, 12); const l = m.d.filter((_, k) => m.q[k] === null); if (l.length) this.action(S, i, { k: 'd', n: pick(l) }); },
+    fin(S) { const p = S.mg.pts, bas = Math.min(...p), haut = Math.max(...p); return bas === haut ? egalite() : { perd: Object.fromEntries(ALL.filter(i => p[i] === bas).map(i => [i, 2])), gagne: ALL.filter(i => p[i] === haut), net: haut >= 4 }; },
   },
 
   vote: {

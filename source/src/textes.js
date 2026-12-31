@@ -53,6 +53,8 @@ export const REPLIQUES = {
   soleil: ['1, 2, 3, BARMAN ! {a} tourne le dos, et les verres se rapprochent des bouches !', 'On boit en douce ! {a}, surveille tes arrières, ça glougloute !', 'Le jeu du comptoir ! {a} garde le bar, les trois autres font semblant d\'être sages !'],
   chope: ['{b} chope {a} la bouche dans la mousse !', 'PRIS ! {a}, repose ce verre, tout le monde t\'a vu !', '{a} a bu une gorgée de trop ! Dehors !'],
   vide: ['{a} a fini sa pinte dans le dos de {b} ! Quel talent !', 'Cul sec clandestin pour {a} ! {b} n\'a rien vu !'],
+  differences: ['Les 7 différences ! Ouvrez les yeux, enfin ce qu\'il en reste !', 'Deux affiches, sept erreurs ! L\'imprimeur avait bu, lui aussi !', 'Cherchez bien ! {a}, non, tu ne vois pas double, c\'est normal !'],
+  sept: ['SEPT SUR SEPT ! Vous avez des yeux de lynx !', 'Tout est trouvé ! Je peux renvoyer l\'imprimeur !'],
   parfaite: ['PINTE PARFAITE ! {a}, tu commences lundi !', 'Pile sur le trait, {a} ! J\'ai la larme à l\'œil derrière mes lunettes !', '{a} verse comme un robinet suisse ! Magnifique !'],
   sumo: ['Le comptoir est à VOUS ! Pousse, charge, et regarde où tu mets les pieds !', 'Sumo de comptoir ! La table rétrécit, votre dignité aussi !', 'On monte sur la table ! D\'habitude je l\'interdis, profitez !'],
   videur: ['{a}, ce soir tu prends MA place ! Personne n\'entre, compris ?', 'Le plus beau métier du monde ! {a} aux portes, les resquilleurs en face !', '{a} garde l\'entrée. Je regarde, je note, et je souris !'],
