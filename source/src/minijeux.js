@@ -98,6 +98,29 @@ export const JEUX = {
     fin(S) { const o = others(S.seul), d = o.filter(i => !S.mg.v[i]); return d.length ? { perd: { [S.seul]: d.length }, gagne: d } : { perd: Object.fromEntries(o.map(i => [i, 2])), gagne: [S.seul], net: 1 }; },
   },
 
+  // 1, 2, 3, soleil au comptoir. b : ce que fait le barman ; d : part de la pinte bue ; l : hauteur du verre (0 posé, 1 à la bouche).
+  soleil: {
+    nom: '1, 2, 3, barman !', court: '1, 2, 3', mode: 'solo', duree: 40, vif: true, PINTE: 13,
+    regle: (S, i) => i === S.seul ? 'Tu es le barman, de dos. Retourne-toi au bon moment pour surprendre ceux qui boivent !' : 'Garde appuyé pour boire dans le dos du barman. Relâche avant qu\'il se retourne ! Finis ta pinte pour gagner.',
+    init(S) { S.mg = { b: 'dos', t: 1.5, d: [0, 0, 0, 0], l: [0, 0, 0, 0], h: [0, 0, 0, 0], v: [1, 1, 1, 1], g: 0 }; S.bot = {}; },
+    entree(S, i, c) { if (i !== S.seul) S.mg.h[i] = c[2] ? 1 : 0; },
+    // Se retourner prend un peu de temps, et la feinte commence pareil : les clients doivent deviner.
+    action(S, i, a) { const m = S.mg; if (a.k !== 'r' || i !== S.seul || m.b !== 'dos' || m.t > 0) return; m.b = a.f ? 'feinte' : 'tourne'; m.t = a.f ? .5 : .65; S.ev(['tourne']); },
+    tick(S, dt) {
+      const m = S.mg, o = others(S.seul); m.t = Math.max(0, m.t - dt); if (m.t <= 0 && m.b !== 'dos') { const b = m.b; m.b = b === 'tourne' ? 'regarde' : 'dos'; m.t = b === 'tourne' ? 1.5 : b === 'feinte' ? .8 : 1.1; if (m.b === 'regarde') { m.g = .12; S.ev(['regarde']); } }
+      if (m.b === 'regarde') m.g = Math.max(0, m.g - dt);
+      for (const i of o) { if (!m.v[i] || m.d[i] >= 1) { m.l[i] = 0; continue; } m.l[i] = +clamp(m.l[i] + (m.h[i] ? dt / .2 : -dt / .13), 0, 1).toFixed(2);
+        if (m.b === 'regarde' && !m.g && m.l[i] > .35) { m.v[i] = 0; S.j[i].s.pris++; S.ev(['chope', i]); S.dit('chope', { a: i, b: S.seul }, 'rire', 1); } else if (m.l[i] >= 1) { m.d[i] = Math.min(1, +(m.d[i] + dt / this.PINTE).toFixed(4)); if (m.d[i] >= 1) { S.ev(['vide', i]); S.dit('vide', { a: i, b: S.seul }, 'fou', 1); } } }
+      return o.every(i => !m.v[i] || m.d[i] >= 1);
+    },
+    bot(S, i, dt) {
+      const m = S.mg, b = S.bot[i] ||= { t: rnd(.3, 1.5), b: '' };
+      if (i === S.seul) { if (m.b !== 'dos' || m.t > 0) { b.t = rnd(.3, 2.8); return; } if ((b.t -= dt) < 0) this.action(S, i, { k: 'r', f: Math.random() < .25 }); return; }
+      if (b.b !== m.b) { b.b = m.b; b.t = m.b === 'dos' ? rnd(.15, .7) : rnd(.32, .85); } if ((b.t -= dt) < 0) m.h[i] = m.b === 'dos' ? 1 : 0;
+    },
+    fin(S) { const m = S.mg, o = others(S.seul), g = o.filter(i => m.d[i] >= 1), pris = o.filter(i => !m.v[i]); return g.length ? { perd: { [S.seul]: g.length, ...Object.fromEntries(pris.map(i => [i, 1])) }, gagne: g } : { perd: Object.fromEntries(o.map(i => [i, m.v[i] ? 1 : 2])), gagne: [S.seul], net: pris.length === 3 }; },
+  },
+
   degaine: {
     nom: 'Dégaine !', court: 'DÉGAINE', mode: 'ffa', duree: 50,
     regle: () => `Tape dès que tu lis « ${VRAI} ». Pas avant, et pas pour autre chose. Trois duels !`,
