@@ -6,7 +6,7 @@ export const rnd = (a, b) => a + Math.random() * (b - a), pick = l => l[Math.ran
 const ALL = [0, 1, 2, 3], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), others = i => ALL.filter(j => j !== i), fresh = (S, k, list) => { const u = S.vu[k] ||= []; if (u.length >= list.length) u.length = 0; let n; do n = Math.random() * list.length | 0; while (u.includes(n)); u.push(n); return n; };
 export const MODES = { solo: '1 contre 3', ffa: 'Chacun pour soi', duo: '2 contre 2' };
 // Terrain des tartes : x de -TX à TX, z de TZ0 (fond) à TZ1.
-export const TX = 2.3, TZ0 = -3.6, TZ1 = .9, TV = 4, VOL = .78, RAYON = 1.045, COFFRES = ['à gauche', 'au milieu', 'à droite'];
+export const TX = 2.3, TZ0 = -3.6, TZ1 = .9, TV = 3.6, VOL = .78, RAYON = 1.045, COFFRES = ['à gauche', 'au milieu', 'à droite'];
 // Arène commune aux pistolets et au cache-cache. PLOTS : obstacles ronds [x, z, rayon].
 export const AX = 2.65, AZ0 = -4.3, AZ1 = 2.3, AC = -1, PLOTS = { pistolets: [[-1.4, -2.7, .5], [1.4, -2.7, .5], [-1.4, .7, .5], [1.4, .7, .5], [0, -1, .5]], aveugle: [[-1.75, -1.1, .55], [1.6, -2.7, .6], [1.5, .9, .55]], videur: [[0, -.4, .45]] }, PORTES = [-1.15, 1.15], BONUS = ['Vie', 'Rafale', 'Vitesse', 'Bouclier'], BV = 5.2;
 const TERRAIN = { tartes: [TX, TZ0, TZ1], pistolets: [AX, AZ0, AZ1], aveugle: [AX, AZ0, AZ1], videur: [AX, -3.95, AZ1] };
@@ -14,16 +14,17 @@ const TERRAIN = { tartes: [TX, TZ0, TZ1], pistolets: [AX, AZ0, AZ1], aveugle: [A
 export function cale(jeu, p) { const [X, a, b] = TERRAIN[jeu]; for (const [x, z, r] of PLOTS[jeu] || []) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), R = r + .34; if (d < R) { const k = d > .001 ? R / d : 1; p.x = x + (d > .001 ? dx * k : R); p.z = z + dz * k; } } p.x = clamp(p.x, -X, X); p.z = clamp(p.z, a, b); return p; }
 // Tartes : ceux qui esquivent se heurtent. Chacun est repoussé moins vite qu'il ne court : on peut gêner et pousser,
 // mais en insistant on finit toujours par passer, même coincé dans un coin.
-export function heurte(S, i, p, dt) { const m = S.mg; for (const k of others(S.seul)) { if (k === i || !m.v[k]) continue; let dx = p.x - m.x[k], dz = p.z - m.z[k]; const d = Math.hypot(dx, dz), e = .98 - d; if (e <= 0) continue; if (d < .01) { dx = i < k ? -1 : 1; dz = 0; } else { dx /= d; dz /= d; } const v = Math.min(3, e * 14) * dt; p.x += dx * v; p.z += dz * v; } return cale(S.jeu, p); }
+export function heurte(S, i, p, dt) { const m = S.mg; for (const k of others(S.seul)) { if (k === i || !m.v[k]) continue; let dx = p.x - m.x[k], dz = p.z - m.z[k]; const d = Math.hypot(dx, dz), e = .98 - d; if (e <= 0) continue; if (d < .01) { dx = i < k ? -1 : 1; dz = 0; } else { dx /= d; dz /= d; } const v = Math.min(2.7, e * 12.6) * dt; p.x += dx * v; p.z += dz * v; } return cale(S.jeu, p); }
 const place = (S, i, c) => { const m = S.mg, p = cale(S.jeu, { x: +c[0] || 0, z: +c[1] || 0 }); m.x[i] = p.x; m.z[i] = p.z; };
 const vaVers = (S, i, x, z, v) => { const m = S.mg, dx = x - m.x[i], dz = z - m.z[i], d = Math.hypot(dx, dz); if (d > .06) place(S, i, [m.x[i] + dx / d * Math.min(d, v), m.z[i] + dz / d * Math.min(d, v)]); return d; };
 const libre = (jeu, x1, z1, x2, z2) => PLOTS[jeu].every(([x, z, r]) => { const dx = x2 - x1, dz = z2 - z1, t = clamp(((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(x1 + dx * t - x, z1 + dz * t - z) > r + .08; });
 
 export const JEUX = {
+  // cd : le lanceur attend une demi-seconde au départ, puis entre deux tartes (0,08 s de tolérance).
   tartes: {
     nom: 'Tarte dans ta face', court: 'TARTES', mode: 'solo', duree: 25, vif: true,
     regle: (S, i) => i === S.seul ? 'Touche l\'écran là où la tarte doit tomber. Deux tartes par victime !' : 'Glisse ton doigt pour courir. Bloque les autres, évite les ronds rouges : deux tartes et tu sors !',
-    init(S) { const m = { x: [0, 0, 0, 0], z: [3.6, 0, 0, 0], v: [2, 2, 2, 2], p: [], cd: 0, id: 0, lance: 0, plouf: 0 }; others(S.seul).forEach((i, k) => { m.x[i] = (k - 1) * 1.5; m.z[i] = -1.4; }); m.z[S.seul] = 3.6; S.mg = m; S.bot = {}; },
+    init(S) { const m = { x: [0, 0, 0, 0], z: [3.6, 0, 0, 0], v: [2, 2, 2, 2], p: [], cd: .58, id: 0, lance: 0, plouf: 0 }; others(S.seul).forEach((i, k) => { m.x[i] = (k - 1) * 1.5; m.z[i] = -1.4; }); m.z[S.seul] = 3.6; S.mg = m; S.bot = {}; },
     vitesse: (S, i) => i === S.seul || !S.mg.v[i] ? 0 : TV,
     entree(S, i, c) { const m = S.mg; if (i === S.seul || !m.v[i]) return; const x = clamp(+c[0] || 0, -TX, TX), z = clamp(+c[1] || 0, TZ0, TZ1); m.x[i] = x; m.z[i] = z; },
     action(S, i, a) { const m = S.mg; if (a.k !== 't' || i !== S.seul || m.cd > .08) return; m.cd = .42; m.lance++; m.p.push([++m.id, clamp(+a.x || 0, -TX - .5, TX + .5), clamp(+a.z || 0, TZ0 - .5, TZ1 + .5), VOL]); S.ev(['lance', i]); },
@@ -37,7 +38,7 @@ export const JEUX = {
       if (i === S.seul) { if (b.t < 0) { b.t = rnd(.45, .75); const c = others(i).filter(j => m.v[j]); if (c.length) { const j = pick(c), q = S.bot['p' + j] || [m.x[j], m.z[j]], f = rnd(0, 1.1); this.action(S, i, { k: 't', x: m.x[j] + (m.x[j] - q[0]) * f + rnd(-.5, .5), z: m.z[j] + (m.z[j] - q[1]) * f + rnd(-.5, .5) }); S.bot['p' + j] = [m.x[j], m.z[j]]; } } return; }
       if (!m.v[i]) return; if (b.t < 0) { b.t = rnd(.5, 1.4); b.x = rnd(-TX, TX); b.z = rnd(TZ0, TZ1); }
       for (const p of m.p) if (p[3] < .5 && p[3] > .1 && (p[0] * 7 + i * 3) % 10 < 6 && Math.hypot(p[1] - m.x[i], p[2] - m.z[i]) < 1.1) { const a = Math.atan2(m.z[i] - p[2], m.x[i] - p[1]) || 1; b.x = clamp(p[1] + Math.cos(a) * 1.6, -TX, TX); b.z = clamp(p[2] + Math.sin(a) * 1.6, TZ0, TZ1); b.t = .4; }
-      const dx = b.x - m.x[i], dz = b.z - m.z[i], d = Math.hypot(dx, dz), v = Math.min(d, 3.2 * dt); const p = heurte(S, i, { x: m.x[i] + (d > .02 ? dx / d * v : 0), z: m.z[i] + (d > .02 ? dz / d * v : 0) }, dt); this.entree(S, i, [p.x, p.z]);
+      const dx = b.x - m.x[i], dz = b.z - m.z[i], d = Math.hypot(dx, dz), v = Math.min(d, 2.88 * dt); const p = heurte(S, i, { x: m.x[i] + (d > .02 ? dx / d * v : 0), z: m.z[i] + (d > .02 ? dz / d * v : 0) }, dt); this.entree(S, i, [p.x, p.z]);
     },
     fin: S => seulContre(S, i => !S.mg.v[i]),
   },
