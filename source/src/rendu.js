@@ -20,8 +20,8 @@ class Verre extends THREE.Group {
   niveau(n) { this.n = n; this.liq.visible = n > .03; this.liq.scale.y = Math.max(.03, n); if (this.mou) { this.mou.position.y = -this.v.h / 2 + .03 + this.v.h * .86 * n; this.mou.scale.set(1, .35 + n * .65, 1); this.mou.visible = n > .03; } }
 }
 
-// Paliers de gorgées : joues roses, hoquet, titube, étoiles autour de la tête, et par terre à 20. Entre les manches seulement.
-const PALIERS = [3, 7, 12, 16, 20], palier = bu => PALIERS.filter(p => bu >= p).length;
+// Paliers de gorgées : joues roses, hoquet, titube, étoiles autour de la tête, et par terre à 22. Entre les manches seulement.
+const PALIERS = [5, 9, 14, 18, 22], palier = bu => PALIERS.filter(p => bu >= p).length;
 class Acteur {
   constructor(R, geos) {
     this.g = new THREE.Group(); this.p = {}; for (const k in geos) { const m = this.p[k] = new THREE.Mesh(geos[k].geo, R.peau); m.position.set(...geos[k].p); this.g.add(m); } this.R = R; R.scene.add(this.g);
