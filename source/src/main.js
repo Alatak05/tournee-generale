@@ -128,7 +128,7 @@ const JEU = {
     } },
   coupe: (S, m, i) => {
     const F = ALIMENTS[m.f], virgule = v => v.toFixed(1).replace('.', ','), toile = '<canvas id="planche"></canvas>';
-    if (m.e === 'bilan') return { k: 'cr' + S.r + m.n, h: `<div class="boite"><small>Planche ${m.n + 1} sur 3</small><h2>Il fallait ${m.c} %</h2><div class="titres">${m.der.map((q, r) => `<div style="--c:${COLS[q]}" data-q="${q}"><i>${r + 1}</i>${img(q)}<b></b><u>${m.v[q] === null ? 'Pas coupé' : virgule(m.v[q]) + ' %'}<br>${points(m.pts[q])}</u></div>`).join('')}</div></div>`, f: z => z.querySelectorAll('[data-q]').forEach(d => { d.querySelector('b').textContent = nom(+d.dataset.q); }) };
+    if (m.e === 'bilan') return { k: 'cr' + S.r + m.n, h: `<div class="boite"><small>Planche ${m.n + 1} sur 3</small><h2>Il fallait ${m.c} %</h2><div class="titres">${m.der.map((q, r) => `<div style="--c:${COLS[q]}" data-q="${q}"><i>${r + 1}</i>${img(q)}<b></b><u>${m.v[q] === null ? 'Pas coupé' : virgule(m.v[q]) + ' %'}<br>Écarts : ${virgule(m.ec[q])} %</u></div>`).join('')}</div></div>`, f: z => z.querySelectorAll('[data-q]').forEach(d => { d.querySelector('b').textContent = nom(+d.dataset.q); }) };
     return { k: 'cj' + S.r + m.n, h: `<div class="boite coupe"><small>Planche ${m.n + 1} sur 3. La part de gauche doit faire :</small><h2><b>${m.c} %</b> ${F.nom}</h2>${toile}<button class="gros" id="tranche">Coupe !</button></div>`, f: () => {
       const cv = $('planche'), b = $('tranche'), d = Math.min(2, devicePixelRatio || 1); cv.width = PW * d; cv.height = PH * d; const x = cv.getContext('2d'); x.scale(d, d);
       const P = G.coupe = { n: m.n, p: pose(m.f, m.a), cv, x, k: m.k[i] ?? 60, t0: m.k[i] === null ? 0 : -9e9, fini: m.k[i] !== null, net: null }; let id = null, der = 0;

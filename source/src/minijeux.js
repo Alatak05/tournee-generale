@@ -160,24 +160,25 @@ export const JEUX = {
       else { if (++m.n >= 3) return true; this.pinte(S); }
     },
     bot(S, i, dt) { const m = S.mg, b = S.bot[i] ||= { t: rnd(.8, 3) + m.c * m.d, v: m.c + (rnd(-1, 1) + rnd(-1, 1)) * [.07, .1, .13][m.n] }; if (m.e === 'verse' && m.v[i] === null && (b.t -= dt) < 0) this.action(S, i, { k: 'p', n: m.n, v: Math.max(.05, b.v) }); },
-    fin(S) { const m = S.mg, R = { ...classement(m.ec.map(x => -x)), lb: m.ec.map(x => x.toFixed(1).replace('.', ',') + ' %') }; ALL.forEach(i => { if (m.deb[i]) R.perd[i] = Math.min(3, (R.perd[i] || 0) + m.deb[i]); }); return R; },
+    fin(S) { const m = S.mg, R = parEcart(m.ec); ALL.forEach(i => { if (m.deb[i]) R.perd[i] = Math.min(3, (R.perd[i] || 0) + m.deb[i]); }); return R; },
   },
 
   coupe: {
     nom: 'La planche apéro', court: 'APÉRO', mode: 'ffa', duree: 55,
-    regle: () => 'Glisse le couteau, puis coupe ! La part de GAUCHE doit faire pile le pourcentage demandé. Trois planches, un seul coup de couteau.',
-    init(S) { S.mg = { n: 0, pts: [0, 0, 0, 0] }; this.planche(S); },
+    regle: () => 'Glisse le couteau, puis coupe ! La part de GAUCHE doit faire pile le pourcentage demandé. Trois planches : le plus gros écart au total perd !',
+    init(S) { S.mg = { n: 0, ec: [0, 0, 0, 0] }; this.planche(S); },
     // f : l'aliment ; a : son inclinaison ; c : le pourcentage demandé ; k : où chacun a coupé ; v : la part obtenue.
     planche(S) { const m = S.mg; m.f = fresh(S, 'c', ALIMENTS); m.a = +rnd(-ALIMENTS[m.f].a, ALIMENTS[m.f].a).toFixed(3); do m.c = Math.round(rnd(22, 78)); while (Math.abs(m.c - 50) < 3); m.k = [null, null, null, null]; m.v = [null, null, null, null]; m.e = 'coupe'; m.T = m.t = [14, 11, 9][m.n]; m.der = null; S.bot = {}; },
     action(S, i, a) { const m = S.mg, x = +a.x; if (a.k !== 'c' || a.n !== m.n || m.e !== 'coupe' || m.k[i] !== null || !(x >= 0 && x <= 640)) return; m.k[i] = +x.toFixed(1); m.v[i] = +part(pose(m.f, m.a), x).toFixed(1); S.ev(['tranche', i]); },
-    ecart: (m, i) => m.v[i] === null ? 999 : Math.abs(m.v[i] - m.c),
+    // ec : écarts cumulés, en %. Ne pas couper compte plus que la pire des découpes.
+    ecart: (m, i) => m.v[i] === null ? 80 : Math.abs(m.v[i] - m.c),
     tick(S, dt) {
       const m = S.mg; m.t -= dt; if (m.e === 'coupe' && m.v.every(v => v !== null)) m.t = Math.min(m.t, 1.8); if (m.t > 0) return;
-      if (m.e === 'coupe') { m.der = [...ALL].sort((a, b) => this.ecart(m, a) - this.ecart(m, b)); m.der.forEach((i, k) => { if (m.v[i] !== null) m.pts[i] += 3 - k; }); m.e = 'bilan'; m.t = 4.5; const g = m.der[0], q = m.der[3]; S.ev(['tournee', g]); if (this.ecart(m, g) < 1) S.dit('tranche', { a: g }, 'fou', 1); else if (m.v[q] !== null && this.ecart(m, q) > 14) S.dit('boucher', { a: q }, 'rire', 1); }
+      if (m.e === 'coupe') { m.der = [...ALL].sort((a, b) => this.ecart(m, a) - this.ecart(m, b)); ALL.forEach(i => { m.ec[i] = +(m.ec[i] + this.ecart(m, i)).toFixed(1); }); m.e = 'bilan'; m.t = 4.5; const g = m.der[0], q = m.der[3]; S.ev(['tournee', g]); if (this.ecart(m, g) < 1) S.dit('tranche', { a: g }, 'fou', 1); else if (m.v[q] !== null && this.ecart(m, q) > 14) S.dit('boucher', { a: q }, 'rire', 1); }
       else { if (++m.n >= 3) return true; this.planche(S); }
     },
     bot(S, i, dt) { const m = S.mg, b = S.bot[i] ||= { t: rnd(2.5, 6) }; if (m.e === 'coupe' && m.k[i] === null && (b.t -= dt) < 0) this.action(S, i, { k: 'c', n: m.n, x: vise(pose(m.f, m.a), clamp(m.c + (rnd(-1, 1) + rnd(-1, 1)) * 9, 5, 95)) }); },
-    fin(S) { return classement(S.mg.pts); },
+    fin: S => parEcart(S.mg.ec),
   },
 
   chrono: {
@@ -303,6 +304,8 @@ export const JEUX = {
   },
 };
 const egalite = () => ({ perd: { 0: 1, 1: 1, 2: 1, 3: 1 }, gagne: [], egal: 1 }), duo = (S, g, n) => ({ perd: Object.fromEntries(ALL.filter(i => S.eq[i] !== g).map(i => [i, n])), gagne: ALL.filter(i => S.eq[i] === g), net: n === 3 });
+// Écarts cumulés en % : le plus petit gagne.
+const parEcart = ec => ({ ...classement(ec.map(x => -x)), lb: ec.map(x => x.toFixed(1).replace('.', ',') + ' %') });
 // 1 contre 3 : chaque éliminé boit 3 gorgées, le joueur seul en boit 3 moins le nombre d'éliminés. Gagne celui qui ne boit rien.
 function seulContre(S, sorti) { const o = others(S.seul), e = o.filter(sorti), n = 3 - e.length; return { perd: Object.fromEntries([...e.map(i => [i, 3]), ...(n ? [[S.seul, n]] : [])]), gagne: n ? o.filter(i => !e.includes(i)) : [S.seul], net: !n || n === 3, el: e.length }; }
 // v : le score de chacun, pour le classement affiché. Le premier gagne, le dernier boit 2, l'avant-dernier 1. À égalité partout, tout le monde boit 1.
