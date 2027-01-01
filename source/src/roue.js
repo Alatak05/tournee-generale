@@ -3,9 +3,9 @@ import { JEUX, LISTE } from './minijeux.js';
 const N = '#1b1330', TAU = Math.PI * 2, R = 264;
 const TONS = { solo: [['#ff7fb0', '#f0287f'], ['#f75fa6', '#c4137a']], ffa: [['#ffd45c', '#ff9d14'], ['#ffb950', '#f5761a']], duo: [['#6fc0ff', '#1f72ea'], ['#6fc0ff', '#1f72ea']], '+2': [['#6ff09a', '#16a34a']], '+5': [['#57408f', '#150c2b']] };
 export const LEGENDE = [['#f0287f', '1 contre 3'], ['#ff9d14', 'Chacun pour soi'], ['#1f72ea', '2 contre 2']];
-// Un « chacun pour soi » sur deux, pour que les couleurs alternent tout autour.
-const par = m => LISTE.filter(k => JEUX[k].mode === m), F = par('ffa'), s = par('solo'), d = par('duo'), O = [s[0], '+2', s[1], d[0], s[2], '+5', s[3], d[1], s[4], ...s.slice(5), ...d.slice(2)].filter(Boolean);
-export const CASES = Array.from({ length: Math.max(F.length, O.length) }, (_, i) => [F[i], O[i]]).flat().filter(Boolean);
+// Un « chacun pour soi » entre chaque groupe, pour que les couleurs alternent tout autour.
+const par = m => LISTE.filter(k => JEUX[k].mode === m), F = par('ffa'), s = par('solo'), d = par('duo'), O = [[s[0]], ['+2'], [s[1], d[0]], [s[2]], [d[1], s[3]], ['+5'], [s[4], d[2]], [d[3]], ...s.slice(5).map(k => [k]), ...d.slice(4).map(k => [k])];
+export const CASES = Array.from({ length: Math.max(F.length, O.length) }, (_, i) => [F[i], ...(O[i] || [])]).flat().filter(Boolean);
 
 // Petits dessins, dans un carré de 40 centré sur 0.
 let x; const trait = (c, l = 3.5) => { if (c) { x.fillStyle = c; x.fill(); } if (l) { x.lineWidth = l; x.strokeStyle = N; x.stroke(); } };
@@ -23,6 +23,7 @@ const DESSINS = {
   chrono() { bloc('#ff3b4e', -4, -19, 8, 6); rond('#ff3b4e', 0, 2, 15); rond('#fff', 0, 2, 10, 2.5); ligne(N, 3, [0, 2], [0, -4]); ligne(N, 3, [0, 2], [4, 4]); },
   differences() { ligne(N, 10, [5, 5], [14, 14]); ligne('#ff8a1f', 4.5, [6, 6], [14, 14]); rond('#a8e6ff', -3, -3, 11.5, 4); ligne('#fff', 3, [-9, -4], [-5, -9]); },
   babyfoot() { ligne(N, 6, [-19, -5], [19, -5]); ligne('#cfd6e6', 2, [-18, -5], [18, -5]); bloc('#2f8dff', -6, -9, 12, 16); bloc('#2f8dff', -4, 7, 8, 8); rond('#ffc79a', 0, -13, 5); rond('#fff', 13, 11, 5); },
+  bouchons() { x.save(); x.rotate(.6); bloc('#1f8a4c', -7, -2, 14, 20); poly('#1f8a4c', [[-7, -2], [-3, -9], [3, -9], [7, -2]]); bloc('#fff', -7, 4, 14, 7, 2.5); bloc('#ffcb2e', -4, -12, 8, 5); x.restore(); bloc('#d99a55', 7, -18, 8, 7, 3); ligne('#fff', 3, [2, -18], [4, -14]); ligne('#fff', 3, [17, -6], [13, -8]); },
   vote() { bloc('#fff', -7, -18, 14, 16); ligne('#ff3b4e', 3, [-3, -14], [3, -8]); ligne('#ff3b4e', 3, [3, -14], [-3, -8]); bloc('#8a4bff', -16, -3, 32, 18); ligne(N, 3.5, [-9, 2], [9, 2]); },
   pistolets() { poly('#2fc95a', [[-15, -10], [12, -10], [12, -1], [1, -1], [-3, 13], [-13, 13], [-10, -1], [-15, -1]]); bloc('#ffcb2e', -8, -16, 11, 6); rond('#3fb4ff', 17, -6, 3.5, 2.5); },
   sumo() { rond('#ff4b4b', -9, 4, 9.5); rond('#2f8dff', 9, 4, 9.5); poly('#ffe03b', [[0, -19], [3, -12], [10, -12], [4, -7], [0, -2], [-4, -7], [-10, -12], [-3, -12]], 2.5); for (const [a, k] of [[-9, 1], [9, -1]]) rond(N, a + k * 4, 2, 1.8, 0); },

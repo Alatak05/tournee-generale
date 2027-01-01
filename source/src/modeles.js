@@ -7,7 +7,7 @@ const G = {
 G.r = new THREE.SphereGeometry(.5, 20, 14); { const p = G.r.attributes.position, n = G.r.attributes.normal, f = v => Math.sign(v) * Math.abs(v * 2) ** .5 / 2; for (let i = 0; i < p.count; i++) { const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], c = v => Math.sign(v) * Math.abs(v * 2) ** 1.6; const N = new THREE.Vector3(c(x), c(y), c(z)).normalize(); p.setXYZ(i, f(x), f(y), f(z)); n.setXYZ(i, N.x, N.y, N.z); } }
 for (const k in G) G[k] = G[k].index ? G[k].toNonIndexed() : G[k];
 const col = new THREE.Color(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(), N3 = new THREE.Matrix3();
-const INK = '#1b1330';
+const INK = '#1b1330', PI2 = Math.PI / 2;
 // prims : [forme, couleur, x, y, z, sx, sy, sz, rx, ry, rz, sansContour]
 export function build(prims, ink = .045) {
   const pos = [], nor = [], color = [], v = new THREE.Vector3(), n = new THREE.Vector3();
@@ -68,6 +68,9 @@ export function modele(perso, c) {
 }
 const caisse = c => [['b', c, 0, .4, 0, .8, .78, .8], ...[-1, 1].flatMap(k => [['b', '#fff', k * .33, .4, 0, .1, .82, .84, 0, 0, 0, 1], ['b', '#fff', 0, .4 + k * .33, 0, .84, .1, .84, 0, 0, 0, 1]])];
 export const OBJETS = {
+  bouteille: () => [['c', '#1f8a4c', 0, 0, 0, .26, .46, .26, PI2], ['c', '#fff', 0, 0, .02, .28, .2, .28, PI2, 0, 0, 1], ['c', '#1f8a4c', 0, 0, .34, .13, .26, .13, PI2], ['c', '#ffcb2e', 0, 0, .43, .16, .14, .16, PI2]],
+  coupe: () => [['t', '#ffd34d', 0, .07, 0, .36, .2, .36, Math.PI], ['c', '#fff', 0, .18, 0, .37, .05, .37], ['c', '#fff', 0, -.09, 0, .07, .16, .07], ['c', '#fff', 0, -.18, 0, .24, .05, .24]],
+  bouchon: () => [['c', '#d99a55', 0, 0, 0, .17, .2, .17], ['h', '#c07f3c', 0, .1, 0, .26, .2, .26]],
   tarte: () => [['t', '#e0a050', 0, 0, 0, .682, .176, .682, 3.14], ['s', '#fff', 0, .13, 0, .594, .264, .594], ['s', '#fff', .05, .24, 0, .33, .22, .33], ['s', '#ff3b4e', 0, .37, 0, .165]],
   creme: () => [['s', '#fff', 0, 1.5, .4, .92, .74, .36, 0, 0, 0, 1], ['s', '#fff', -.36, 1.76, .34, .36, .3, .3, 0, 0, 0, 1], ['s', '#fff', .4, 1.3, .36, .4, .36, .3, 0, 0, 0, 1], ['s', '#fff7e0', .1, 1.16, .46, .3, .4, .22, 0, 0, 0, 1], ['s', '#ff3b4e', .1, 1.6, .6, .15, .15, .15, 0, 0, 0, 1], ['q', '#1b1330', -.2, 1.56, .57, .1, .12, .06, 0, 0, 0, 1], ['q', '#1b1330', .26, 1.6, .55, .1, .12, .06, 0, 0, 0, 1]],
   coffreBas: () => [['b', '#b5702f', 0, .36, 0, 1.25, .7, .86], ['b', GOLD, -.5, .36, 0, .14, .74, .9], ['b', GOLD, .5, .36, 0, .14, .74, .9], ['b', GOLD, 0, .58, .44, .26, .3, .1], ['b', '#2a1a10', 0, .72, 0, 1.05, .03, .7, 0, 0, 0, 1]],

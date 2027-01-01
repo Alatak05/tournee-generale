@@ -9,6 +9,10 @@ export const MODES = { solo: '1 contre 3', ffa: 'Chacun pour soi', duo: '2 contr
 export const TX = 2.3, TZ0 = -3.6, TZ1 = .9, TV = 3.6, VOL = .78, RAYON = 1.045, COFFRES = ['à gauche', 'au milieu', 'à droite'];
 // Arène commune aux pistolets et au cache-cache. PLOTS : obstacles ronds [x, z, rayon].
 export const AX = 2.65, AZ0 = -4.3, AZ1 = 2.3, AC = -1, PLOTS = { pistolets: [[-1.4, -2.7, .5], [1.4, -2.7, .5], [-1.4, .7, .5], [1.4, .7, .5], [0, -1, .5]], aveugle: [[-1.75, -1.1, .55], [1.6, -2.7, .6], [1.5, .9, .55]], videur: [[0, -.4, .45]] }, PORTES = [-1.15, 1.15], BONUS = ['Vie', 'Rafale', 'Vitesse', 'Bouclier'], BV = 5.2;
+// Bouchons : tout se passe de profil. La coupe n de la pyramide e est au rang r (0 en bas, 5 coupes, puis 4, 3, 2, 1).
+export const BG = 9, BVM = 8.6, BY = 1.15, COUPES = [5, 4, 3, 2, 1].flatMap((n, r) => Array.from({ length: n }, (_, c) => ({ r, c, x: (c - (n - 1) / 2) * .39, y: .84 + r * .43 })));
+COUPES.forEach(o => { o.sous = o.r ? [o.c, o.c + 1].map(c => COUPES.findIndex(q => q.r === o.r - 1 && q.c === c)) : []; });
+export const coupe = (e, n) => ({ x: (e ? 1.25 : -1.25) + COUPES[n].x, y: COUPES[n].y }), tireur = (S, i) => (S.eq[i] ? 1 : -1) * (2.42 + ALL.filter(q => S.eq[q] === S.eq[i]).indexOf(i) * .58), reste = m => { let n = 0; for (; m; m &= m - 1) n++; return n; };
 // Babyfoot : centre de la table, demi-largeur, demi-longueur, demi-but, et place des trois figurines d'un attaquant.
 export const BZ = -1, BX = 2.5, BL = 3.05, BUT = .95, ECARTS = [-1.5, 0, 1.5];
 const TERRAIN = { tartes: [TX, TZ0, TZ1], pistolets: [AX, AZ0, AZ1], aveugle: [AX, AZ0, AZ1], videur: [AX, -3.95, AZ1] };
@@ -317,6 +321,31 @@ export const JEUX = {
       if (D > -.35 && D < .7 && (m.g[i] ? [0] : ECARTS).some(o => Math.abs(b[0] - m.x[i] - o) < .55) && Math.random() < dt * 8) this.action(S, i, { k: 't' });
     },
     fin(S) { const [a, b] = S.mg.s; return a === b ? egalite() : duo(S, a > b ? 0 : 1, clamp(Math.abs(a - b), 1, 3)); },
+  },
+  bouchons: {
+    // m.g = coupes encore debout de chaque équipe (un bit par coupe) ; m.b = bouchons en vol [id, x, y, vx, vy, tireur] ;
+    // m.r = recharge ; m.o = étourdi. Une coupe tombe quand ses deux appuis ont disparu : casser le bas finit par tout emporter.
+    nom: 'Bataille de bouchons', court: 'BOUCHONS', mode: 'duo', duree: 50, vif: true, nerveux: true, RECH: 1.9,
+    regle: () => 'Tire ton doigt en arrière, vise et relâche ! Faites tomber la pyramide de coupes d\'en face avant la vôtre.',
+    init(S) { S.mg = { g: [32767, 32767], b: [], r: [0, 0, 0, 0], o: [0, 0, 0, 0], n: 0, p: 0 }; S.bot = { q: [] }; },
+    action(S, i, a) { const m = S.mg, x = +a.x, y = +a.y; if (a.k !== 't' || m.p || !Number.isFinite(x + y) || m.o[i] > 0 || m.r[i] > .5) return; const d = Math.hypot(x, y), k = d > BVM ? BVM / d : 1; if (d < 1) return; S.bot.q[i] = [x * k, y * k]; if (m.r[i] <= 0) this.part(S, i); },
+    part(S, i) { const m = S.mg, q = S.bot.q[i]; S.bot.q[i] = null; m.r[i] = this.RECH; m.b.push([m.n++, tireur(S, i), BY, q[0], q[1], i]); S.ev(['bouchon', i, q[0], q[1]]); },
+    tick(S, dt) {
+      const m = S.mg; if (m.p) { m.p -= dt; return m.p <= 0; }
+      for (const i of ALL) { m.o[i] = Math.max(0, m.o[i] - dt); m.r[i] = Math.max(0, m.r[i] - dt); if (m.o[i]) S.bot.q[i] = null; if (S.bot.q[i] && !m.r[i]) this.part(S, i); }
+      for (const b of m.b) for (let q = 0; q < 4 && !b.fin; q++) {
+        const h = dt / 4; b[1] += b[3] * h; b[2] += b[4] * h; b[4] -= BG * h; const i = b[5], e = 1 - S.eq[i]; if (b[2] < 0 || Math.abs(b[1]) > 5) { b.fin = 1; break; }
+        let n = -1, dm = .31; for (let k = 0; k < 15; k++) if (m.g[e] >> k & 1) { const c = coupe(e, k), d = Math.hypot(b[1] - c.x, b[2] - c.y); if (d < dm) { dm = d; n = k; } }
+        if (n >= 0) { b.fin = 1; const av = reste(m.g[e]); m.g[e] &= ~(1 << n); for (let k = 0; k < 15; k++) if (COUPES[k].r && COUPES[k].sous.every(s => !(m.g[e] >> s & 1))) m.g[e] &= ~(1 << k); const nb = av - reste(m.g[e]); S.ev(['coupes', i, e, nb]); if (!m.g[e]) { m.p = 1.7; S.dit('pyramide', { a: i }, 'joie', 1); } else if (nb >= 4) S.dit('cascade', { a: i }, 'choc', 1); }
+        else for (const k of ALL) if (S.eq[k] === e && !m.o[k] && Math.abs(b[1] - tireur(S, k)) < .3 && b[2] < 1.75 && b[2] > .2) { b.fin = 1; m.o[k] = 1.6; S.ev(['toc', k]); S.dit('toc', { a: i, b: k }, 'rire', 1); break; }
+      }
+      m.b = m.b.filter(b => !b.fin);
+    },
+    bot(S, i, dt) {
+      const m = S.mg, q = S.bot[i] ||= { t: rnd(.5, 1.4) }; if (m.r[i] > 0 || m.o[i] > 0 || m.p) return; q.t -= dt; if (q.t > 0) return; q.t = rnd(.4, 1.3);
+      const e = 1 - S.eq[i], n = pick(COUPES.map((_, k) => k).filter(k => m.g[e] >> k & 1)); if (n === undefined) return; const c = coupe(e, n), T = rnd(.75, 1.15), x = tireur(S, i); this.action(S, i, { k: 't', x: (c.x - x) / T * rnd(.86, 1.14), y: ((c.y - BY) / T + BG * T / 2) * rnd(.9, 1.1) });
+    },
+    fin(S) { const [a, b] = S.mg.g.map(reste), d = Math.abs(a - b); return d ? duo(S, a > b ? 0 : 1, d >= 7 ? 3 : d >= 3 ? 2 : 1) : egalite(); },
   },
   corde: {
     nom: 'Tir à la corde', court: 'CORDE', mode: 'duo', duree: 20, vif: true,
