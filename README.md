@@ -13,6 +13,7 @@ Le site publié est à la racine. Le code est dans `source/` ; les chemins ci-de
 - `src/charge.js`, `src/sw.js` : chargement qui insiste sur un mauvais réseau, copie gardée dans le téléphone
 - `src/test.html` : page de diagnostic (`/test.html`) à ouvrir sur un téléphone qui n'arrive pas à jouer
 - `src/apero.js` : la planche apéro, forme des aliments et calcul des parts
+- `src/roue.js` : la roue, ses dessins et son cadre
 - `src/affiches.js` : les 7 différences, deux scènes et leurs détails
 - `src/main.js` : écrans, commandes, salon
 
