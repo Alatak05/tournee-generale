@@ -9,10 +9,19 @@ export const MODES = { solo: '1 contre 3', ffa: 'Chacun pour soi', duo: '2 contr
 export const TX = 2.3, TZ0 = -3.6, TZ1 = .9, TV = 3.6, VOL = .78, RAYON = 1.045, COFFRES = ['à gauche', 'au milieu', 'à droite'];
 // Arène commune aux pistolets et au cache-cache. PLOTS : obstacles ronds [x, z, rayon].
 export const AX = 2.65, AZ0 = -4.3, AZ1 = 2.3, AC = -1, PLOTS = { pistolets: [[-1.4, -2.7, .5], [1.4, -2.7, .5], [-1.4, .7, .5], [1.4, .7, .5], [0, -1, .5]], aveugle: [[-1.75, -1.1, .55], [1.6, -2.7, .6], [1.5, .9, .55]], videur: [[0, -.4, .45]] }, PORTES = [-1.15, 1.15], BONUS = ['Vie', 'Rafale', 'Vitesse', 'Bouclier'], BV = 5.2;
-// Bouchons : tout se passe de profil. La coupe n de la pyramide e est au rang r (0 en bas, 5 coupes, puis 4, 3, 2, 1).
-export const BG = 9, BVM = 8.6, BY = 1.15, COUPES = [5, 4, 3, 2, 1].flatMap((n, r) => Array.from({ length: n }, (_, c) => ({ r, c, x: (c - (n - 1) / 2) * .39, y: .84 + r * .43 })));
+// Bouchons : chaque équipe a sa pyramide au fond de son couloir. Rang r : 0 en bas, 4 coupes, puis 3, 2, 1.
+// Un tir est décrit par son point d'arrivée dans le plan de la pyramide ; BT = durée du vol.
+export const BT = .6, BY = 1.1, BPX = 1.5, COUPES = [4, 3, 2, 1].flatMap((n, r) => Array.from({ length: n }, (_, c) => ({ r, c, x: (c - (n - 1) / 2) * .52, y: 1.05 + r * .55 })));
 COUPES.forEach(o => { o.sous = o.r ? [o.c, o.c + 1].map(c => COUPES.findIndex(q => q.r === o.r - 1 && q.c === c)) : []; });
-export const coupe = (e, n) => ({ x: (e ? 1.25 : -1.25) + COUPES[n].x, y: COUPES[n].y }), tireur = (S, i) => (S.eq[i] ? 1 : -1) * (2.42 + ALL.filter(q => S.eq[q] === S.eq[i]).indexOf(i) * .58), reste = m => { let n = 0; for (; m; m &= m - 1) n++; return n; };
+export const NC = COUPES.length, PLEIN = 2 ** NC - 1;
+export const reste = m => { let n = 0; for (; m; m &= m - 1) n++; return n; };
+// Calcul numéro n de la partie : la même suite pour les deux équipes, de plus en plus corsée. Rend [texte, quatre choix, bonne réponse].
+export function calcul(graine, n) {
+  let g = (graine * 7919 + n * 104729 + 13) >>> 0; const R = () => { g = (g + 0x6d2b79f5) >>> 0; let t = g; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }, E = (a, b) => a + Math.floor(R() * (b - a + 1)), k = R(); let t, v;
+  if (n < 3) { if (k < .5) { const a = E(6, 19), b = E(4, 15); t = `${a} + ${b}`; v = a + b; } else { const a = E(3, 9), b = E(2, 5); t = `${a} × ${b}`; v = a * b; } }
+  else if (k < .3) { const a = E(18, 69), b = E(13, 39); t = `${a} + ${b}`; v = a + b; } else if (k < .55) { const b = E(8, 29), a = b + E(7, 48); t = `${a} − ${b}`; v = a - b; } else if (k < .85 || n < 7) { const a = E(3, 9), b = E(4, 9); t = `${a} × ${b}`; v = a * b; } else { const a = E(3, 8), b = E(3, 8), c = E(2, 9); t = `${a} × ${b} + ${c}`; v = a * b + c; }
+  const c = [v], p = [1, -1, 2, -2, 10, -10, 3, -3]; while (c.length < 4) { const q = v + p[E(0, 7)]; if (q > 0 && !c.includes(q)) c.push(q); } for (let i = 3; i; i--) { const j = E(0, i); [c[i], c[j]] = [c[j], c[i]]; } return [t, c, v];
+}
 // Babyfoot : centre de la table, demi-largeur, demi-longueur, demi-but, et place des trois figurines d'un attaquant.
 export const BZ = -1, BX = 2.5, BL = 3.05, BUT = .95, ECARTS = [-1.5, 0, 1.5];
 const TERRAIN = { tartes: [TX, TZ0, TZ1], pistolets: [AX, AZ0, AZ1], aveugle: [AX, AZ0, AZ1], videur: [AX, -3.95, AZ1] };
@@ -323,29 +332,32 @@ export const JEUX = {
     fin(S) { const [a, b] = S.mg.s; return a === b ? egalite() : duo(S, a > b ? 0 : 1, clamp(Math.abs(a - b), 1, 3)); },
   },
   bouchons: {
-    // m.g = coupes encore debout de chaque équipe (un bit par coupe) ; m.b = bouchons en vol [id, x, y, vx, vy, tireur] ;
-    // m.r = recharge ; m.o = étourdi. Une coupe tombe quand ses deux appuis ont disparu : casser le bas finit par tout emporter.
-    nom: 'Bataille de bouchons', court: 'BOUCHONS', mode: 'duo', duree: 50, vif: true, nerveux: true, RECH: 1.9,
-    regle: () => 'Tire ton doigt en arrière, vise et relâche ! Faites tomber la pyramide de coupes d\'en face avant la vôtre.',
-    init(S) { S.mg = { g: [32767, 32767], b: [], r: [0, 0, 0, 0], o: [0, 0, 0, 0], n: 0, p: 0 }; S.bot = { q: [] }; },
-    action(S, i, a) { const m = S.mg, x = +a.x, y = +a.y; if (a.k !== 't' || m.p || !Number.isFinite(x + y) || m.o[i] > 0 || m.r[i] > .5) return; const d = Math.hypot(x, y), k = d > BVM ? BVM / d : 1; if (d < 1) return; S.bot.q[i] = [x * k, y * k]; if (m.r[i] <= 0) this.part(S, i); },
-    part(S, i) { const m = S.mg, q = S.bot.q[i]; S.bot.q[i] = null; m.r[i] = this.RECH; m.b.push([m.n++, tireur(S, i), BY, q[0], q[1], i]); S.ev(['bouchon', i, q[0], q[1]]); },
+    // Par équipe e : m.c[i] = 1 pour le calculateur ; m.n[e] = calcul en cours ; m.p[e] = pénalité ; m.u[e] = bouchons en réserve ;
+    // m.g[e] = coupes encore debout (un bit par coupe). m.b = bouchons en vol [id, équipe, x, y, temps de vol, vent].
+    // m.w = vent, le même pour les deux : il décale l'arrivée des bouchons tirés pendant qu'il souffle. Un bouchon garde le vent de son départ.
+    nom: 'Bataille de bouchons', court: 'BOUCHONS', mode: 'duo', duree: 50, vif: true, PENA: 3, RECH: .5,
+    regle: () => 'Un calcule : chaque bonne réponse donne un bouchon. L\'autre tire sur sa pyramide. La première rasée gagne !',
+    init(S) { const c = [0, 0, 0, 0]; for (const e of [0, 1]) c[pick(ALL.filter(i => S.eq[i] === e))] = 1; S.mg = { c, gr: Math.random() * 1e5 | 0, n: [0, 0], p: [0, 0], u: [1, 1], r: [0, 0], g: [PLEIN, PLEIN], b: [], k: 0, f: 0, w: 0 }; S.bot = { vent: rnd(5, 8) }; },
+    action(S, i, a) {
+      const m = S.mg, e = S.eq[i]; if (m.f) return;
+      if (a.k === 'r' && m.c[i]) { if (a.n !== m.n[e] || m.p[e] > 0) return; if (a.v === calcul(m.gr, m.n[e])[2]) { m.n[e]++; m.u[e]++; S.ev(['juste', i, e]); } else { m.p[e] = this.PENA; S.ev(['erreur', i, e]); if (Math.random() < .5) S.dit('calcul', { a: i }, 'rire', 1); } }
+      else if (a.k === 't' && !m.c[i]) { const x = +a.x, y = +a.y; if (!Number.isFinite(x + y) || m.u[e] < 1 || m.r[e] > .12) return; m.u[e]--; m.r[e] = this.RECH;
+        // Le vent vient de changer et le téléphone ne le savait pas encore : on garde celui que le tireur voyait.
+        const v = S.bot.avant, w = v && S.clock - v[1] < .4 && a.w === v[0] ? v[0] : m.w; m.b.push([m.k++, e, clamp(x, -2.6, 2.6), clamp(y, .2, 3.8), 0, w]); S.ev(['bouchon', i]); }
+    },
     tick(S, dt) {
-      const m = S.mg; if (m.p) { m.p -= dt; return m.p <= 0; }
-      for (const i of ALL) { m.o[i] = Math.max(0, m.o[i] - dt); m.r[i] = Math.max(0, m.r[i] - dt); if (m.o[i]) S.bot.q[i] = null; if (S.bot.q[i] && !m.r[i]) this.part(S, i); }
-      for (const b of m.b) for (let q = 0; q < 4 && !b.fin; q++) {
-        const h = dt / 4; b[1] += b[3] * h; b[2] += b[4] * h; b[4] -= BG * h; const i = b[5], e = 1 - S.eq[i]; if (b[2] < 0 || Math.abs(b[1]) > 5) { b.fin = 1; break; }
-        let n = -1, dm = .31; for (let k = 0; k < 15; k++) if (m.g[e] >> k & 1) { const c = coupe(e, k), d = Math.hypot(b[1] - c.x, b[2] - c.y); if (d < dm) { dm = d; n = k; } }
-        if (n >= 0) { b.fin = 1; const av = reste(m.g[e]); m.g[e] &= ~(1 << n); for (let k = 0; k < 15; k++) if (COUPES[k].r && COUPES[k].sous.every(s => !(m.g[e] >> s & 1))) m.g[e] &= ~(1 << k); const nb = av - reste(m.g[e]); S.ev(['coupes', i, e, nb]); if (!m.g[e]) { m.p = 1.7; S.dit('pyramide', { a: i }, 'joie', 1); } else if (nb >= 4) S.dit('cascade', { a: i }, 'choc', 1); }
-        else for (const k of ALL) if (S.eq[k] === e && !m.o[k] && Math.abs(b[1] - tireur(S, k)) < .3 && b[2] < 1.75 && b[2] > .2) { b.fin = 1; m.o[k] = 1.6; S.ev(['toc', k]); S.dit('toc', { a: i, b: k }, 'rire', 1); break; }
-      }
-      m.b = m.b.filter(b => !b.fin);
+      const m = S.mg; if (m.f) { m.f -= dt; return m.f <= 0; } S.bot.vent = (S.bot.vent ?? rnd(3, 6)) - dt; if (S.bot.vent < 0) { S.bot.avant = [m.w, S.clock]; m.w = m.w ? 0 : pick([-1, 1]) * Math.round(rnd(.45, 1.15) * 100) / 100; S.bot.vent = m.w ? rnd(5, 8) : rnd(3, 6); S.ev(['vent', m.w]); if (m.w && Math.random() < .6) S.dit('vent', {}, 'choc', 1); }
+      for (const e of [0, 1]) { m.p[e] = Math.max(0, m.p[e] - dt); m.r[e] = Math.max(0, m.r[e] - dt); }
+      for (const b of m.b) { b[4] += dt; if (b[4] < BT || m.f) continue; const e = b[1]; let n = -1, dm = .3; for (let k = 0; k < NC; k++) if (m.g[e] >> k & 1) { const d = Math.hypot(b[2] + b[5] - COUPES[k].x, b[3] - COUPES[k].y); if (d < dm) { dm = d; n = k; } }
+        if (n < 0) { S.ev(['rate', e]); continue; } const av = reste(m.g[e]); m.g[e] &= ~(1 << n); for (let k = 0; k < NC; k++) if (COUPES[k].r && COUPES[k].sous.every(s => !(m.g[e] >> s & 1))) m.g[e] &= ~(1 << k); const nb = av - reste(m.g[e]), i = ALL.find(k => S.eq[k] === e && !m.c[k]); S.ev(['coupes', i, e, nb]); if (!m.g[e]) { m.f = 1.8; S.dit('pyramide', { a: i }, 'joie', 1); } else if (nb >= 4) S.dit('cascade', { a: i }, 'choc', 1); }
+      m.b = m.b.filter(b => b[4] < BT);
     },
     bot(S, i, dt) {
-      const m = S.mg, q = S.bot[i] ||= { t: rnd(.5, 1.4) }; if (m.r[i] > 0 || m.o[i] > 0 || m.p) return; q.t -= dt; if (q.t > 0) return; q.t = rnd(.4, 1.3);
-      const e = 1 - S.eq[i], n = pick(COUPES.map((_, k) => k).filter(k => m.g[e] >> k & 1)); if (n === undefined) return; const c = coupe(e, n), T = rnd(.75, 1.15), x = tireur(S, i); this.action(S, i, { k: 't', x: (c.x - x) / T * rnd(.86, 1.14), y: ((c.y - BY) / T + BG * T / 2) * rnd(.9, 1.1) });
+      const m = S.mg, e = S.eq[i], q = S.bot[i] ||= { t: rnd(2.5, 4.5) }; if (m.f) return;
+      if (m.c[i]) { if (m.p[e] > 0) return; q.t -= dt; if (q.t > 0) return; q.t = rnd(2.2, 5); const [, c, v] = calcul(m.gr, m.n[e]); this.action(S, i, { k: 'r', n: m.n[e], v: Math.random() < .88 ? v : c.find(x => x !== v) }); }
+      else { if (!m.u[e] || m.r[e]) return; q.t -= dt; if (q.t > 0) return; q.t = rnd(.6, 1.6); const l = COUPES.filter((_, k) => m.g[e] >> k & 1), c = l[Math.random() * Math.random() * l.length | 0]; if (c) this.action(S, i, { k: 't', x: c.x - m.w * rnd(.5, 1.2) + rnd(-.45, .45), y: c.y + rnd(-.42, .42) }); }
     },
-    fin(S) { const [a, b] = S.mg.g.map(reste), d = Math.abs(a - b); return d ? duo(S, a > b ? 0 : 1, d >= 7 ? 3 : d >= 3 ? 2 : 1) : egalite(); },
+    fin(S) { const [a, b] = S.mg.g.map(reste), d = Math.abs(a - b); return d ? duo(S, a < b ? 0 : 1, d >= 6 ? 3 : d >= 3 ? 2 : 1) : egalite(); },
   },
   corde: {
     nom: 'Tir à la corde', court: 'CORDE', mode: 'duo', duree: 20, vif: true,

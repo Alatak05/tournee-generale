@@ -43,11 +43,12 @@ export const REPLIQUES = {
     'Contre son camp, {a} ! Ton équipe te remercie !', 'BUT de {a}… dans son propre but ! Quelle générosité !', '{a} a marqué ! Du mauvais côté, mais {a} a marqué !',
   ],
   bouchons: [
-    'BATAILLE DE BOUCHONS ! Vingt ans de champagne mal ouvert, on va enfin s\'en servir !', 'Faites tomber la pyramide d\'en face ! Je précise : je ne ramasse RIEN !', 'Ouvrez les bouteilles, visez les coupes ! {a} et {b}, ouvrez le feu !',
+    'Un cerveau et un tireur par équipe ! {a}, {b}, décidez vite lequel des deux a un cerveau !', 'CALCUL MENTAL et champagne ! Pas de bonne réponse, pas de bouchon !', 'Les maths, c\'est ce qui vous sépare du dernier métro. Et de la pyramide !',
   ],
+  calcul: ['{a}, même la caisse enregistreuse a toussé !', 'FAUX ! {a}, c\'est toi qui fais l\'addition ce soir ? On est mal !', 'Raté, {a} ! Trois secondes au coin, avec une calculatrice !', '{a} compte comme après minuit !'],
+  vent: ['Qui a ouvert la porte ?! Attention, COURANT D\'AIR !', 'Ça souffle ! Tenez vos perruques et corrigez le tir !', 'J\'ai mis la clim à fond. Oui, EXPRÈS !'],
   cascade: ['{a} fait tomber la MOITIÉ du service ! J\'adore ce bruit !', 'Quelle CASCADE ! {a}, tu fais aussi les mariages ?', 'CLING CLANG BADABOUM ! Signé {a} !'],
   pyramide: ['PLUS UNE COUPE DEBOUT ! {a} a tout rasé !', '{a} termine le ménage ! Enfin, façon de parler…', 'La pyramide n\'est plus ! Merci {a}, c\'était les verres de ma belle-mère !'],
-  toc: ['Bouchon en pleine poire ! {b} voit des étoiles !', '{a} a visé les coupes et trouvé {b} !', 'TOC ! {b} est sonné pour le compte !'],
   corde: [
     'À vos pouces ! {a} et {b} d\'un côté, les victimes de l\'autre. Ou l\'inverse !', 'Tir à la corde ! Martelez l\'écran comme s\'il vous devait de l\'argent !', 'On tire, on transpire, on évite de casser le téléphone. MARTELEZ !',
   ],
