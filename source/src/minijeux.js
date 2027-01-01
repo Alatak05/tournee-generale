@@ -24,7 +24,7 @@ export const JEUX = {
   tartes: {
     nom: 'Tarte dans ta face', court: 'TARTES', mode: 'solo', duree: 25, vif: true,
     regle: (S, i) => i === S.seul ? 'Touche l\'écran là où la tarte doit tomber. Deux tartes par victime !' : 'Glisse ton doigt pour courir. Bloque les autres, évite les ronds rouges : deux tartes et tu sors !',
-    init(S) { const m = { x: [0, 0, 0, 0], z: [3.6, 0, 0, 0], v: [2, 2, 2, 2], p: [], cd: .58, id: 0, lance: 0, plouf: 0 }; others(S.seul).forEach((i, k) => { m.x[i] = (k - 1) * 1.5; m.z[i] = -1.4; }); m.z[S.seul] = 3.6; S.mg = m; S.bot = {}; },
+    init(S) { const m = { x: [0, 0, 0, 0], z: [3.6, 0, 0, 0], v: [2, 2, 2, 2], p: [], cd: .54, id: 0, lance: 0, plouf: 0 }; others(S.seul).forEach((i, k) => { m.x[i] = (k - 1) * 1.5; m.z[i] = -1.4; }); m.z[S.seul] = 3.6; S.mg = m; S.bot = {}; },
     vitesse: (S, i) => i === S.seul || !S.mg.v[i] ? 0 : TV,
     entree(S, i, c) { const m = S.mg; if (i === S.seul || !m.v[i]) return; const x = clamp(+c[0] || 0, -TX, TX), z = clamp(+c[1] || 0, TZ0, TZ1); m.x[i] = x; m.z[i] = z; },
     action(S, i, a) { const m = S.mg; if (a.k !== 't' || i !== S.seul || m.cd > .08) return; m.cd = .42; m.lance++; m.p.push([++m.id, clamp(+a.x || 0, -TX - .5, TX + .5), clamp(+a.z || 0, TZ0 - .5, TZ1 + .5), VOL]); S.ev(['lance', i]); },
