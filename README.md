@@ -25,7 +25,10 @@ Le site publié est à la racine. Le code est dans `source/` ; les chemins ci-de
 - `node tests/multi.mjs` : partie à 4 téléphones simulés, plus un 5e (`MODE=relais` pour couper WebRTC)
 - `node tests/coupures.mjs` : lien direct muet, hôte qui quitte l'écran, code mal tapé
 - `node tests/defile.mjs` : une partie entière en accéléré, tous les écrans
+- `node tests/cout.mjs` : images par seconde et coût de chaque écran (`HZ=120` pour un écran à 120 Hz)
 - `node tests/photos.mjs dossier` : une image de chaque écran
+
+Pour la batterie : environ 60 images par seconde dans l'action, 30 quand on lit ou qu'on attend (« cadence » dans `src/main.js`). Un nouveau mini-jeu a la pleine cadence, sauf s'il est ajouté à `POSES`.
 
 Un téléphone (l'hôte) calcule la partie et envoie tout l'état aux autres ; s'il part, un autre reprend.
 Police Lilita One (OFL), QR code par Kazuhiko Arase (MIT), three.js (MIT).

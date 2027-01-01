@@ -54,7 +54,8 @@ button.pf{display:flex;align-items:center;justify-content:center;gap:12px}.pf>i{
 .pinte.deborde::before{content:"";position:absolute;left:-13px;right:-13px;top:-20px;height:72%;z-index:3;animation:pop .3s;filter:drop-shadow(0 0 0 #1b1330) drop-shadow(0 3px 0 #1b1330);background:radial-gradient(circle at 18% 14%,#fff 0 17px,#0000 18px),radial-gradient(circle at 50% 12%,#fff 0 21px,#0000 22px),radial-gradient(circle at 82% 14%,#fff 0 17px,#0000 18px),linear-gradient(#fff,#fff) 0 18%/100% 16% no-repeat,radial-gradient(ellipse 9px 34% at 14% 38%,#fff 98%,#0000),radial-gradient(ellipse 10px 24% at 62% 36%,#fff 98%,#0000),radial-gradient(ellipse 8px 46% at 90% 42%,#fff 98%,#0000)}
 .pouces{width:100%}.pouces button{width:100%;height:min(25vh,190px);font-size:52px;border-width:5px;border-radius:26px;touch-action:none;background:var(--c)}.pouces button.bas,.pouces button:active{transform:translateY(5px) scale(.98);filter:brightness(1.2)}
 .force{position:relative;height:30px;width:100%;border-radius:15px;border:4px solid var(--encre);background:linear-gradient(90deg,#ff8a1f 50%,#a94bff 50%)}.force i{position:absolute;top:-9px;width:16px;height:40px;margin-left:-8px;background:#fff;border:4px solid var(--encre);border-radius:8px;left:50%}
-#nuit,#ondes{position:fixed;inset:0;pointer-events:none;overflow:hidden}#nuit{z-index:1}#ondes{z-index:2}#ondes i{position:absolute;border-radius:50%;border:8px solid var(--or);animation:onde 1.4s ease-out both}#ondes b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;font-style:normal;font-size:22px;text-shadow:var(--o)}@keyframes onde{0%{transform:scale(.1);opacity:1}60%{opacity:.8}100%{transform:scale(1);opacity:0}}
+/* Caches presque opaques (fe) et non opaques : sinon Chrome croit la 3D entièrement cachée et ne la dessine plus dans le halo. */
+#nuit,#ondes{position:fixed;inset:0;pointer-events:none;overflow:hidden}#nuit{z-index:1}#nuit>*{position:absolute;will-change:transform;background:#0b0618fe}#nuit i{left:-200px;top:-200px;width:400px;height:400px;background:radial-gradient(circle,#0000 89.5px,#0b0618f2 142px,#0b0618 198px)}#nuit b{inset:0}#ondes{z-index:2}#ondes i{position:absolute;border-radius:50%;border:8px solid var(--or);animation:onde 1.4s ease-out both}#ondes b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;font-style:normal;font-size:22px;text-shadow:var(--o)}@keyframes onde{0%{transform:scale(.1);opacity:1}60%{opacity:.8}100%{transform:scale(1);opacity:0}}
 .jeux button{min-height:42px;font-size:14px;padding:6px 3px;background:#e3269a}
 .buts .vent{color:#8ff0ff;font-size:19px}
 .astuce.buts.calc{font-size:30px;width:100%;justify-content:space-between}.calcs{width:100%;margin-bottom:5px;pointer-events:auto;grid-template-columns:repeat(4,1fr)}.calcs button{font-size:28px;min-height:58px;touch-action:none}.calcs .juste{background:#2fc95a!important;opacity:1!important}.calcs .rate{background:#ff3b4e!important;opacity:1!important}
@@ -79,7 +80,7 @@ button.pf{display:flex;align-items:center;justify-content:center;gap:12px}.pf>i{
 #accueil{flex-direction:row;justify-content:space-between;padding-left:calc(env(safe-area-inset-left,0px) + 12px)}#accueil h1{width:46%;margin:0 0 auto;font-size:58px}#accueil .bas{width:50%;margin:auto 0}#accueil .carte{padding:8px 12px;gap:6px}#accueil button{padding:7px;font-size:19px}#menu{overflow:auto}#menu .boite{max-width:600px}#menu .jeux{grid-template-columns:repeat(6,1fr)}#menu .jeux button{font-size:11.5px;min-height:34px}}
 @media (prefers-reduced-motion:reduce){#kader.parle #tete{animation:none}}
 </style></head><body>
-<canvas id="c"></canvas><div id="noms"></div><div id="nuit" hidden></div><div id="ondes"></div>
+<canvas id="c"></canvas><div id="noms"></div><div id="nuit" hidden><i></i><b></b><b></b><b></b><b></b></div><div id="ondes"></div>
 <header id="haut" hidden><div id="barre"><b id="manche"></b><i id="temps"><u></u></i><button id="bSon" aria-label="Couper le son"></button><button id="bMenu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
 <div id="kader"><img id="tete" alt="Kader"><div id="bulle"><span></span></div></div></header>
 <div id="zone"></div><div id="annonce"></div><footer id="cartes" hidden></footer><div id="reseau"></div>
@@ -89,7 +90,7 @@ button.pf{display:flex;align-items:center;justify-content:center;gap:12px}.pf>i{
 <script>// Charge le jeu en insistant : sur un mauvais réseau, on voit toujours où ça en est, jamais une page blanche.
 // Tant que des données arrivent, on attend, même longtemps : recommencer à zéro sur une connexion lente ne finirait jamais.
 (function () {
-  var n = 0, TAILLE = +'813204', dit = function (m, b) { var c = document.getElementById('charge'); if (!c) return; c.textContent = m; if (b) { var x = document.createElement('button'); x.textContent = 'Réessayer'; x.style.marginTop = '16px'; x.onclick = function () { location.reload(); }; c.appendChild(x); } };
+  var n = 0, TAILLE = +'816171', dit = function (m, b) { var c = document.getElementById('charge'); if (!c) return; c.textContent = m; if (b) { var x = document.createElement('button'); x.textContent = 'Réessayer'; x.style.marginTop = '16px'; x.onclick = function () { location.reload(); }; c.appendChild(x); } };
   function apres() {
     var i = document.createElement('link'); i.rel = 'icon'; i.href = 'icone-192.png'; document.head.appendChild(i);
     // La copie pour les prochaines fois se fait une fois le jeu ouvert, pour ne pas ralentir la première.
@@ -99,7 +100,7 @@ button.pf{display:flex;align-items:center;justify-content:center;gap:12px}.pf>i{
     var x = new XMLHttpRequest(), t, debut = Date.now(), fini = false;
     function rate() { if (fini) return; fini = true; clearTimeout(t); x.abort(); if (++n < 4) { dit('Le réseau est capricieux, Kader insiste…'); setTimeout(essaie, n * 1200); } else dit('Impossible de charger le jeu sur ce réseau. Essaie sans le wifi, ou avec un autre wifi.', true); }
     function vit() { clearTimeout(t); t = setTimeout(rate, 30000); }
-    x.open('GET', 'game.js?v=4361d87a' + (n ? '&e=' + n : '')); vit(); x.onerror = rate;
+    x.open('GET', 'game.js?v=aa07dae3' + (n ? '&e=' + n : '')); vit(); x.onerror = rate;
     setTimeout(function () { if (!fini && !x.responseText) dit('Connexion très lente, ça arrive…'); }, 6000);
     x.onprogress = function (e) { if (fini) return; vit(); if (Date.now() - debut > 1500) dit('Kader ouvre L\'Alogène… ' + Math.min(99, Math.round(e.loaded / TAILLE * 100)) + ' %'); };
     x.onload = function () { if (fini) return; if (x.status !== 200) return rate(); fini = true; clearTimeout(t); dit('Kader ouvre L\'Alogène…'); var s = document.createElement('script'); s.text = x.responseText; document.body.appendChild(s); if (window.__tg) setTimeout(apres, 3000); };

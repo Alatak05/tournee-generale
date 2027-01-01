@@ -5,27 +5,26 @@ const G = {
 };
 // r : cube aux bords ronds.
 G.r = new THREE.SphereGeometry(.5, 20, 14); { const p = G.r.attributes.position, n = G.r.attributes.normal, f = v => Math.sign(v) * Math.abs(v * 2) ** .5 / 2; for (let i = 0; i < p.count; i++) { const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], c = v => Math.sign(v) * Math.abs(v * 2) ** 1.6; const N = new THREE.Vector3(c(x), c(y), c(z)).normalize(); p.setXYZ(i, f(x), f(y), f(z)); n.setXYZ(i, N.x, N.y, N.z); } }
-for (const k in G) G[k] = G[k].index ? G[k].toNonIndexed() : G[k];
+// Chaque forme garde ses sommets partagés (trois à six fois moins de calculs pour le téléphone) et la liste des sommets
+// confondus, pour que le contour noir reste fermé. n : nombre de triangles autour de chaque sommet.
+for (const k in G) { const g = G[k], P = g.attributes.position, ix = g.index ? [...g.index.array] : Array.from({ length: P.count }, (_, i) => i), n = new Uint8Array(P.count), vu = new Map(), un = [], de = []; for (const i of ix) n[i]++; for (let i = 0; i < P.count; i++) { const c = [P.getX(i), P.getY(i), P.getZ(i)].map(a => Math.round(a * 500)).join(); if (!vu.has(c)) { vu.set(c, un.length); un.push(i); } de.push(vu.get(c)); } G[k] = { P, N: g.attributes.normal, ix, n, un, de }; }
 const col = new THREE.Color(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(), N3 = new THREE.Matrix3();
 const INK = '#1b1330', PI2 = Math.PI / 2;
 // prims : [forme, couleur, x, y, z, sx, sy, sz, rx, ry, rz, sansContour]
 export function build(prims, ink = .045) {
-  const pos = [], nor = [], color = [], v = new THREE.Vector3(), n = new THREE.Vector3();
-  const inkC = new THREE.Color(INK);
+  const pos = [], nor = [], color = [], idx = [], v = new THREE.Vector3(), n = new THREE.Vector3(), inkC = new THREE.Color(INK);
   for (const [g, c, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0, no] of prims) {
-    const geo = G[g], P = geo.attributes.position, Nn = geo.attributes.normal; col.set(c);
-    M4.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(sx, sy, sz)); N3.getNormalMatrix(M4);
-    const pts = [], nrm = [], sm = new Map();
-    for (let i = 0; i < P.count; i++) {
-      v.fromBufferAttribute(P, i); const key = v.toArray().map(a => Math.round(a * 500)).join(); v.applyMatrix4(M4); n.fromBufferAttribute(Nn, i).applyMatrix3(N3).normalize();
-      pts.push(v.clone()); nrm.push(n.clone()); const o = sm.get(key); if (o) o.add(n); else sm.set(key, n.clone()); pts[i].key = key;
-      pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z); const sh = .86 + .14 * Math.max(0, n.y); color.push(col.r * sh, col.g * sh, col.b * sh);
+    const F = G[g], K = F.P.count, d = pos.length / 3; col.set(c); M4.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(sx, sy, sz)); N3.getNormalMatrix(M4);
+    const som = ink && !no ? new Float64Array(F.un.length * 3) : null;
+    for (let i = 0; i < K; i++) {
+      v.fromBufferAttribute(F.P, i).applyMatrix4(M4); n.fromBufferAttribute(F.N, i).applyMatrix3(N3).normalize(); pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z); const sh = .86 + .14 * Math.max(0, n.y); color.push(col.r * sh, col.g * sh, col.b * sh);
+      if (som) { const q = F.de[i] * 3, w = F.n[i]; som[q] += n.x * w; som[q + 1] += n.y * w; som[q + 2] += n.z * w; }
     }
-    if (ink && !no) for (let i = 0; i < pts.length; i += 3) for (const j of [i, i + 2, i + 1]) {
-      const m = sm.get(pts[j].key), l = m.length() || 1; pos.push(pts[j].x + m.x / l * ink, pts[j].y + m.y / l * ink, pts[j].z + m.z / l * ink); nor.push(0, -1, 0); color.push(inkC.r, inkC.g, inkC.b);
-    }
+    for (const i of F.ix) idx.push(d + i); if (!som) continue;
+    const o = pos.length / 3; F.un.forEach((i, q) => { const a = som[q * 3], b = som[q * 3 + 1], e = som[q * 3 + 2], l = Math.hypot(a, b, e) || 1, p = (d + i) * 3; pos.push(pos[p] + a / l * ink, pos[p + 1] + b / l * ink, pos[p + 2] + e / l * ink); nor.push(0, -1, 0); color.push(inkC.r, inkC.g, inkC.b); });
+    for (let i = 0; i < F.ix.length; i += 3) idx.push(o + F.de[F.ix[i]], o + F.de[F.ix[i + 2]], o + F.de[F.ix[i + 1]]);
   }
-  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(color, 3)); out.computeBoundingSphere(); return out;
+  const out = new THREE.BufferGeometry(); out.setIndex(idx); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(color, 3)); out.computeBoundingSphere(); return out;
 }
 const GOLD = '#ffcb2e', PEAU = ['#ffc79a', '#c98a5b', '#8d5a3a', '#f3b58a'];
 const dk = (t, k = .6) => '#' + col.set(t).multiplyScalar(k * k).getHexString(), lt = (t, k = .5) => '#' + col.set(t).lerp(new THREE.Color('#fff'), k).getHexString();

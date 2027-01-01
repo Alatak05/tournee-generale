@@ -2,8 +2,10 @@
 let ac, bruit; const range = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 export const son = { sons: range.get('tgSons') !== '0' };
 export function reveille() {
-  try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); } catch {}
+  if (!son.sons) return; try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); } catch {}
 }
+// Son coupé ou jeu caché : on éteint la sortie audio, qui consomme même en silence.
+export const endors = () => { try { if (ac?.state === 'running') ac.suspend(); } catch {} };
 addEventListener('pointerdown', reveille, true); addEventListener('click', reveille, true);
 function note(f, t = .15, type = 'triangle', v = .1, to = f, q = 0) { if (!son.sons || ac?.state !== 'running') return; const n = ac.currentTime + q, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, n); o.frequency.exponentialRampToValueAtTime(Math.max(30, to), n + t); g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.0008, n + t); o.connect(g).connect(ac.destination); o.start(n); o.stop(n + t); }
 function souffle(t = 1, v = .1, f = 1200, q = 0, monte = 0) { if (!son.sons || ac?.state !== 'running') return; if (!bruit) { bruit = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const n = ac.currentTime + q, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = bruit; s.loop = true; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = .8; g.gain.setValueAtTime(monte ? .001 : v, n); if (monte) g.gain.exponentialRampToValueAtTime(v, n + monte); g.gain.exponentialRampToValueAtTime(.0008, n + t); s.connect(b).connect(g).connect(ac.destination); s.start(n); s.stop(n + t); }
@@ -17,7 +19,7 @@ export const joue = k => ({
 })[k]?.();
 // Durée pendant laquelle Kader remue les lèvres, selon la longueur de la bulle.
 let fin = 0; export const parleEncore = () => performance.now() < fin, dis = t => { fin = performance.now() + Math.min(5000, 500 + t.length * 45); }, tais = () => { fin = 0; };
-export const regle = v => { son.sons = v; range.set('tgSons', v ? '1' : '0'); };
+export const regle = v => { son.sons = v; range.set('tgSons', v ? '1' : '0'); if (v) reveille(); else { musique(false); endors(); } };
 
 // ---------- musique de fond : un petit groove de plateau télé, original, joué note par note ----------
 // Do mineur, huit mesures. Accords en demi-tons au-dessus du do ; la mélodie n'arrive qu'une fois sur deux.
