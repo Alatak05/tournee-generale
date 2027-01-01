@@ -259,17 +259,19 @@ export const JEUX = {
   },
 
   sumo: {
-    nom: 'Sumo de comptoir', court: 'SUMO', mode: 'ffa', duree: 40, vif: true, pousse: true,
+    nom: 'Sumo de comptoir', court: 'SUMO', mode: 'ffa', duree: 40, vif: true, pousse: true, nerveux: true, V: 3.63, REP: 16,
     regle: () => 'Glisse pour avancer, relâche pour CHARGER ! Pousse les autres hors de la table, elle rétrécit.',
     init(S) { const m = S.mg = { x: [0, 0, 0, 0], z: [0, 0, 0, 0], v: [1, 1, 1, 1], vx: [0, 0, 0, 0], vz: [0, 0, 0, 0], ch: [0, 0, 0, 0], o: [0, 0, 0, 0], ko: 0, r: 2.75 }; shuffle(ALL).forEach((i, k) => { m.x[i] = Math.sin(k * Math.PI / 2 + .78) * 1.7; m.z[i] = AC + Math.cos(k * Math.PI / 2 + .78) * 1.7; }); S.bot = {}; },
     entree(S, i, c) { if (S.mg.v[i]) this.manche(S, i, +c[4] || 0, +c[5] || 0); },
     manche(S, i, x, z) {
       const m = S.mg, b = S.bot['s' + i] ||= { x: 0, z: 0, lx: 0, lz: -1 }, d = Math.hypot(x, z); if (d > 1) { x /= d; z /= d; } if (d > .3) { b.lx = x / Math.min(d, 1); b.lz = z / Math.min(d, 1); }
-      if (d < .1 && Math.hypot(b.x, b.z) > .3 && m.ch[i] <= 0) { m.vx[i] += b.lx * 4.4; m.vz[i] += b.lz * 4.4; m.ch[i] = 1.6; S.ev(['charge', i]); } b.x = x; b.z = z;
+      if (d < .1 && Math.hypot(b.x, b.z) > .3 && m.ch[i] <= 0) { m.vx[i] += b.lx * 6.6; m.vz[i] += b.lz * 6.6; m.ch[i] = 1.6; S.ev(['charge', i]); } b.x = x; b.z = z;
     },
+    // Deux vitesses : les pas (w), qui répondent tout de suite au doigt, et l'élan d'une charge ou d'un choc (v), qui s'use.
+    pas(b, x, z, dt) { const k = 1 - Math.exp(-this.REP * dt); b.wx = (b.wx || 0) + (x * this.V - (b.wx || 0)) * k; b.wz = (b.wz || 0) + (z * this.V - (b.wz || 0)) * k; },
     tick(S, dt) {
-      const m = S.mg, vifs = ALL.filter(i => m.v[i]); m.r = Math.max(.75, m.r - dt * (m.r > 2 ? .045 : .062)); for (const i of vifs) { const b = S.bot['s' + i] || { x: 0, z: 0 }; m.ch[i] = Math.max(0, m.ch[i] - dt); const f = Math.exp(-3.1 * dt); m.vx[i] = (m.vx[i] + b.x * 7.5 * dt) * f; m.vz[i] = (m.vz[i] + b.z * 7.5 * dt) * f; m.x[i] += m.vx[i] * dt; m.z[i] += m.vz[i] * dt; }
-      for (const i of vifs) for (const k of vifs) if (k > i) { let dx = m.x[k] - m.x[i], dz = m.z[k] - m.z[i]; const d = Math.hypot(dx, dz) || .01; if (d > .86) continue; dx /= d; dz /= d; const e = (.86 - d) / 2; m.x[i] -= dx * e; m.z[i] -= dz * e; m.x[k] += dx * e; m.z[k] += dz * e; const v = (m.vx[i] - m.vx[k]) * dx + (m.vz[i] - m.vz[k]) * dz; if (v > 0) { const ci = m.ch[i] > 1.1, ck = m.ch[k] > 1.1, p = v * .7 + .5, wi = ci && !ck ? .35 : ck && !ci ? 1.5 : 1, wk = 2 - wi < .6 ? .35 : ck && !ci ? .35 : ci && !ck ? 1.5 : 1; m.vx[i] -= dx * p * wi; m.vz[i] -= dz * p * wi; m.vx[k] += dx * p * wk; m.vz[k] += dz * p * wk; if (v > 1.6) S.ev(['choc', i, (m.x[i] + m.x[k]) / 2, (m.z[i] + m.z[k]) / 2]); S.bot['d' + i] = [k, S.clock]; S.bot['d' + k] = [i, S.clock]; } }
+      const m = S.mg, vifs = ALL.filter(i => m.v[i]), W = i => S.bot['s' + i] ||= { x: 0, z: 0, lx: 0, lz: -1 }; m.r = Math.max(.75, m.r - dt * (m.r > 2 ? .045 : .062)); for (const i of vifs) { const b = W(i); m.ch[i] = Math.max(0, m.ch[i] - dt); this.pas(b, b.x, b.z, dt); const f = Math.exp(-4.65 * dt); m.vx[i] *= f; m.vz[i] *= f; m.x[i] += (m.vx[i] + b.wx) * dt; m.z[i] += (m.vz[i] + b.wz) * dt; }
+      for (const i of vifs) for (const k of vifs) if (k > i) { let dx = m.x[k] - m.x[i], dz = m.z[k] - m.z[i]; const d = Math.hypot(dx, dz) || .01; if (d > .86) continue; dx /= d; dz /= d; const e = (.86 - d) / 2; m.x[i] -= dx * e; m.z[i] -= dz * e; m.x[k] += dx * e; m.z[k] += dz * e; const A = W(i), B = W(k), v = (m.vx[i] + A.wx - m.vx[k] - B.wx) * dx + (m.vz[i] + A.wz - m.vz[k] - B.wz) * dz; if (v > 0) { const ci = m.ch[i] > 1.1, ck = m.ch[k] > 1.1, p = v * .7 + .75, wi = ci && !ck ? .35 : ck && !ci ? 1.5 : 1, wk = 2 - wi < .6 ? .35 : ck && !ci ? .35 : ci && !ck ? 1.5 : 1; m.vx[i] -= dx * p * wi; m.vz[i] -= dz * p * wi; m.vx[k] += dx * p * wk; m.vz[k] += dz * p * wk; if (v > 2.4) S.ev(['choc', i, (m.x[i] + m.x[k]) / 2, (m.z[i] + m.z[k]) / 2]); S.bot['d' + i] = [k, S.clock]; S.bot['d' + k] = [i, S.clock]; } }
       for (const i of vifs) if (Math.hypot(m.x[i], m.z[i] - AC) > m.r + .1) { m.v[i] = 0; m.o[i] = ++m.ko; S.ev(['chute', i]); const der = S.bot['d' + i], par = der && S.clock - der[1] < 2.5 ? der[0] : undefined; S.dit(par !== undefined ? 'chute' : 'seulchute', { a: i, b: par ?? i }, 'rire', 1); } return ALL.filter(i => m.v[i]).length <= 1;
     },
     bot(S, i, dt) {
@@ -282,7 +284,7 @@ export const JEUX = {
   babyfoot: {
     // Une table, quatre barres. Équipe 0 en bas (elle attaque vers le fond), équipe 1 au fond. Par équipe : un gardien seul,
     // et un attaquant avec deux figurines à ses côtés. m.b = balle [x, z, vx, vz] ; m.s = buts ; m.g[i] = gardien.
-    nom: 'Le babyfoot', court: 'BABYFOOT', mode: 'duo', duree: 60, vif: true, BUTS: 3,
+    nom: 'Le babyfoot', court: 'BABYFOOT', mode: 'duo', duree: 60, vif: true, nerveux: true, BUTS: 3,
     regle: () => 'Un au but, un à l\'attaque. Glisse pour bouger, relâche pour TIRER ! Le premier à 3 buts gagne.',
     init(S) { const g = [0, 0, 0, 0]; for (const e of [0, 1]) g[pick(ALL.filter(i => S.eq[i] === e))] = 1; S.mg = { g, x: [0, 0, 0, 0], z: ALL.map(i => BZ + (S.eq[i] ? -1 : 1) * (g[i] ? 2.5 : -1.35)), b: [0, BZ, 0, 0], s: [0, 0], k: [0, 0, 0, 0], d: -1, p: 0, v: [1, 1, 1, 1] }; S.bot = { ox: [0, 0, 0, 0], vx: [0, 0, 0, 0], cd: [0, 0, 0, 0] }; this.engage(S, Math.random() < .5 ? 0 : 1); },
     // La balle repart du milieu, vers l'équipe e.
