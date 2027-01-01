@@ -20,14 +20,22 @@ class Verre extends THREE.Group {
   niveau(n) { this.n = n; this.liq.visible = n > .03; this.liq.scale.y = Math.max(.03, n); if (this.mou) { this.mou.position.y = -this.v.h / 2 + .03 + this.v.h * .86 * n; this.mou.scale.set(1, .35 + n * .65, 1); this.mou.visible = n > .03; } }
 }
 
+// Paliers de gorgées : joues roses, hoquet, titube, étoiles autour de la tête, et par terre à 20. Entre les manches seulement.
+const PALIERS = [3, 7, 12, 16, 20], palier = bu => PALIERS.filter(p => bu >= p).length;
 class Acteur {
   constructor(R, geos) {
     this.g = new THREE.Group(); this.p = {}; for (const k in geos) { const m = this.p[k] = new THREE.Mesh(geos[k].geo, R.peau); m.position.set(...geos[k].p); this.g.add(m); } this.R = R; R.scene.add(this.g);
-    this.o = new THREE.Mesh(R.geo('ombre'), R.ombre); this.o.rotation.x = -PI / 2; R.scene.add(this.o); this.t = Math.random() * 9; this.x = this.z = this.y = 0; this.a = 0; this.saut = 0; this.ivre = 0; this.pose = ''; this.neuf = true; this.e = 1;
+    this.o = new THREE.Mesh(R.geo('ombre'), R.ombre); this.o.rotation.x = -PI / 2; R.scene.add(this.o); this.t = Math.random() * 9; this.cote = 0; this.x = this.z = this.y = 0; this.a = 0; this.saut = 0; this.pose = ''; this.neuf = true; this.e = 1;
   }
   tient(quoi) { if (this.quoi === quoi) return; this.quoi = quoi; if (this.objet) this.p.armR.remove(this.objet); this.objet = null; if (this.verre) { this.g.remove(this.verre); this.verre.liq.material.dispose(); this.verre = null; this.p.armR.position.set(...this.epaule); this.p.armR.scale.setScalar(1); } if (this.mst) this.mst.visible = false; this.bt = null; if (VERRES[quoi]) { this.epaule ||= this.p.armR.position.toArray(); this.g.add(this.verre = new Verre(this.R, quoi)); } else if (quoi) { this.objet = new THREE.Mesh(this.R.geo(quoi), this.R.mat); this.objet.position.set(.04, -.3, .4); this.p.armR.add(this.objet); } }
   // Sur la tête : 'creme', 'bandeau', 'lunettes' ou rien.
   masque(k) { if (this.mk === k) return; this.mk = k; if (k) { const g = this.R.geo(k); if (!this.cr) { this.cr = new THREE.Mesh(g, this.R.mat); this.p.body.add(this.cr); } this.cr.geometry = g; } if (this.cr) this.cr.visible = !!k; }
+  // Joues qui rosissent, nez rouge, puis étoiles qui tournent.
+  pompette(n, t, dt) {
+    if (!n && !this.jo) return; const R = this.R; if (!this.jo) { this.jo = [-1, 1].map(k => { const m = new THREE.Mesh(R.cuit('joue', () => build([['q', '#ff4f7f', 0, 0, 0, .25, .17, .09, 0, 0, 0, 1], ['q', '#ffb3c8', -.05, .035, .035, .07, .045, .03, 0, 0, 0, 1]], 0)), R.peau); m.position.set(k * .37, 1.29, .375); m.rotation.y = k * .7; this.p.body.add(m); return m; }); this.nz = new THREE.Mesh(R.cuit('nezR', () => build([['q', '#ff3b4e', 0, 0, 0, .17, .15, .13], ['q', '#fff', -.03, .035, .05, .045, .04, .03, 0, 0, 0, 1]], .02)), R.peau); this.nz.position.set(0, 1.36, .56); this.p.body.add(this.nz);
+      this.et = new THREE.Group(); for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(R.cuit('etoileT', () => build([['p', '#ffe03b', 0, .07, 0, .2, .2, .1], ['p', '#ffe03b', 0, -.07, 0, .2, .2, .1, 3.14]], .03)), R.mat); this.et.add(m); } this.g.add(this.et); this.jk = this.ek = 0; }
+    this.jk = ease(this.jk, n ? .75 + n * .2 : 0, 5, dt); const s = this.jk * (1 + Math.sin(t * 3) * .05 * n); for (const m of this.jo) { m.visible = s > .05; m.scale.setScalar(s || .01); } this.nz.visible = n > 2 && !this.sucre; this.ek = ease(this.ek, n > 3 ? 1 : 0, 6, dt); this.et.visible = this.ek > .05; if (this.et.visible) this.et.children.forEach((m, i) => { const a = t * 2.6 + i * PI / 2; m.position.set(Math.cos(a) * .78, 2.3 + Math.sin(a * 2) * .07, Math.sin(a) * .6); m.rotation.y = t * 4 + i; m.scale.setScalar(this.ek); });
+  }
   libere() { this.R.scene.remove(this.g, this.o); }
   // Anime tout le corps à partir d'une pose simple.
   anime(dt, c) {
@@ -55,12 +63,23 @@ class Acteur {
     else if (pose === 'assis') { g = h = -1.45; y = -.05; l[0] = r[0] = -.45; }
     if (c.bras === 'arme') r = [-1.5, 0, 0]; else if (c.bras === 'porte') l = r = [-2.95, 0, 0]; else if (c.bras === 'avant') { l = [-1.45 + Math.sin(t * 5) * .15, 0, .1]; r = [-1.45 - Math.sin(t * 5) * .15, 0, -.1]; } if (c.sonne) { b[2] = Math.sin(t * 22) * .16; l = r = [-.3, 0, 0]; }
     if (this.geste > 0) { this.geste -= dt; const s = this.geste / .32; r = [-2.6 + (1 - s) * 2.4, 0, 0]; b[0] = .25; }
-    if (this.saut > 0) { this.saut -= dt; y += Math.sin(Math.max(0, this.saut) / .4 * PI) * .8; } if (this.ivre && !court) { b[2] += Math.sin(t * 1.3) * this.ivre; b[0] += Math.sin(t * .9) * this.ivre * .5; }
+    if (this.saut > 0) { this.saut -= dt; y += Math.sin(Math.max(0, this.saut) / .4 * PI) * .8; } 
     const f = 1 - Math.exp(-(court ? 30 : 16) * dt), m = (o, q) => { o.x += (q[0] - o.x) * f; o.y += (q[1] - o.y) * f; o.z += (q[2] - o.z) * f; }; m(L, l); m(B.rotation, b);
+    // Un verre de trop : n = palier de 0 à 4, sucre = la même chose sans alcool (il ne tient plus en place).
+    const terre = this.niv > 4 && !c.y && pose !== 'boit', n = Math.min(4, this.niv || 0), debout = !court && pose !== 'boit' && !terre; this.pompette(n, t, dt); let px = 0, pz = 0;
+    // Par terre : il bascule d'un coup, rebondit un peu, puis ronfle. Il se relève pour boire et pour jouer.
+    this.tb = terre ? Math.min(1.6, (this.tb || 0) + dt) : Math.max(0, Math.min(.5, this.tb || 0) - dt * 1.4); const w = this.tb, ch = terre ? (w < .5 ? (w / .5) ** 2 : 1 - Math.abs(Math.sin((w - .5) * 5.5)) * .1 * Math.max(0, 1.1 - w)) : doux(w, 0, .5);
+    if (terre) { const z = Math.sin(t * 1.6); y = 0; b = [0, 0, 0]; l = [-.15, 0, 1.25 + z * .06]; r = [-.15, 0, -1.25 - z * .06]; g = -.12; h = .1; sq = 1 + z * .035; const u = (t * .16 + this.cote * .2) % 1; if (u < .16) { r = [-1.5 + Math.sin(u * 90) * .25, 0, -.5]; } this.zz = (this.zz ?? 1) - dt; if (this.zz < 0) { this.zz = 2.6 + Math.random() * 1.6; this.R.glou?.(this, Math.random() < .25 ? 'Hic…' : 'Zzz…'); } }
+    if (n && this.sucre) { if (debout) { const s = Math.abs(Math.sin(t * (4 + n))); y += s * .05 * n; b[2] += Math.sin(t * (4 + n)) * .03 * n; } }
+    else if (n > 1 && debout) {
+      const k = n - 1, q = t * (1.25 + n * .08); b[2] += Math.sin(q) * .07 * k; b[0] += Math.sin(q * .73 + 1) * .035 * k;
+      if (n > 2) { const s = Math.sin(t * 5) * (.25 + .1 * n); px = Math.sin(q) * .09 * k; pz = Math.sin(q * .73) * .05 * k; if (pose !== 'joie') { g += s; h -= s; if (!this.verre) { l = [-.35 + Math.sin(q + 1) * .5, 0, 1.15 + Math.sin(q) * .35]; r = [-.35 - Math.sin(q + 1) * .5, 0, -1.15 + Math.sin(q) * .35]; } } }
+    }
+    if (n > 1 && debout) { this.hic = (this.hic ?? 1 + Math.random() * 4) - dt; if (this.hic < 0) { this.hic = (this.sucre ? 6 : 8.5 - n) + Math.random() * 3; this.hoq = .3; this.R.glou?.(this, this.sucre ? 'Youhou !' : n > 3 ? 'HIC !' : 'Hic !'); } } if (this.hoq > 0) { this.hoq -= dt; const s = Math.sin(Math.max(0, this.hoq) / .3 * PI); y += s * .22; sq += s * .09; }
     if (vb) { // La main suit le verre : le bras s'étire un peu, façon dessin animé.
       const V = this.verre, k = 1 - Math.exp(-22 * dt), sv = this.sv ||= { ...vb }; for (const q in vb) sv[q] += (vb[q] - sv[q]) * k; V.position.set(sv.x, sv.y, sv.z).applyEuler(B.rotation); V.rotation.set(sv.p + B.rotation.x, 0, sv.i); const e = this.epaule, d = V3.set(this.verre.v.r + .06, -.03, 0).applyEuler(V.rotation).add(V.position).sub(S3.set(...e)), lg = d.length(), s = Math.min(1.25, Math.max(1, lg / ML)); d.divideScalar(lg || 1); p.armR.quaternion.setFromUnitVectors(MD, d); p.armR.scale.setScalar(s); p.armR.position.set(e[0], e[1], e[2]).addScaledVector(d, Math.max(-.12, lg - ML * s));
     } else { this.sv = null; m(D, r); } G.x += (g - G.x) * f; H.x += (h - H.x) * f; if (this.cligne === undefined) this.cligne = 1; 
-    this.sq = ease(this.sq || 1, sq, 20, dt); this.e = ease(this.e, c.e || 1, 9, dt); this.g.position.set(this.x, this.y + y * this.e, this.z); this.tour = ease(this.tour || 0, tour, 14, dt); this.g.rotation.set(c.couche ? -1.4 : 0, this.a + this.tour, 0); const e = this.e; this.g.scale.set(e / Math.sqrt(this.sq), e * this.sq, e / Math.sqrt(this.sq)); this.g.visible = !c.cache; this.o.visible = !c.cache; this.o.position.set(this.x, (this.y || 0) + (c.sol || .025), this.z); this.o.scale.setScalar(e * (1.25 - Math.min(.6, y * .5)));
+    this.sq = ease(this.sq || 1, sq, 20, dt); this.e = ease(this.e, c.e || 1, 9, dt); this.g.position.set(this.x + px - this.cote * ch * .95 * this.e, this.y + y * this.e + ch * .42 * this.e, this.z + pz + ch * (.8 + this.cote * .5)); this.ch = ch; this.tour = ease(this.tour || 0, tour, 14, dt); this.g.rotation.set(-1.45 * ch, this.a + this.tour - this.cote * 1.2 * ch, 0, 'YXZ'); if (ch > .01) this.g.rotateY(this.cote * .6 * ch); const e = this.e; this.g.scale.set(e / Math.sqrt(this.sq), e * this.sq, e / Math.sqrt(this.sq)); this.g.visible = !c.cache; this.o.visible = !c.cache; this.o.position.set(this.x, (this.y || 0) + (c.sol || .025), this.z + ch * .6); this.o.scale.setScalar(e * (1.25 - Math.min(.6, y * .5))); this.o.scale.x *= 1 + ch * .8;
   }
 }
 
@@ -241,7 +260,7 @@ export class Rendu {
   }
   image(S, moi, dt, loc, parle) {
     this.moi = moi; this.time += dt; const T = this.time; this.rythme(dt); { const c = this.r.domElement; if (c.clientWidth && (c.clientWidth !== this.w || c.clientHeight !== this.h)) this.taille(); } const jeu = S && S.mg && (S.ph === 'jeu' || S.ph === 'compte') ? S.jeu : '', m = S?.mg;
-    if (S?.j) { S.j.forEach((q, i) => { const k = q.perso + COLS[i]; if (this.cle[i] !== k) { this.j[i]?.libere(); this.j[i] = new Acteur(this, modele(q.perso, COLS[i])); this.cle[i] = k; } }); const P = this.places(S, moi, loc); P.forEach((c, i) => { const a = this.j[i]; a.ivre = S.j[i].soft ? 0 : Math.min(.2, S.j[i].s.bu * .013); a.tient(c.objet || ''); a.masque(c.masque || (c.creme ? 'creme' : '')); a.anime(dt, c); const n = this.anneaux[i]; n.visible = !!S.eq && !!S.jeu && ['regle', 'compte', 'jeu', 'bilan'].includes(S.ph); if (n.visible) { n.position.set(a.x, a.y + .04, a.z); n.material.color.set(EQ[S.eq[i]]); } }); const me = this.j[moi]; this.fleche.visible = !!me && !!jeu && !(jeu === 'coffre' && moi === S.seul); if (me) { this.fleche.position.set(me.x, me.y + 3 * me.e + Math.sin(T * 5) * .1, me.z); this.fleche.rotation.y = T * 2; } }
+    if (S?.j) { S.j.forEach((q, i) => { const k = q.perso + COLS[i]; if (this.cle[i] !== k) { this.j[i]?.libere(); this.j[i] = new Acteur(this, modele(q.perso, COLS[i])); this.cle[i] = k; } }); const P = this.places(S, moi, loc); P.forEach((c, i) => { const a = this.j[i]; a.niv = jeu || S.ph === 'bienvenue' ? 0 : palier(S.j[i].s.bu); a.sucre = S.j[i].soft; a.cote = i % 2 ? -1 : 1; a.tient(c.objet || ''); a.masque(c.masque || (c.creme ? 'creme' : '')); a.anime(dt, c); const n = this.anneaux[i]; n.visible = !!S.eq && !!S.jeu && ['regle', 'compte', 'jeu', 'bilan'].includes(S.ph); if (n.visible) { n.position.set(a.x, a.y + .04, a.z); n.material.color.set(EQ[S.eq[i]]); } }); const me = this.j[moi]; this.fleche.visible = !!me && !!jeu && !(jeu === 'coffre' && moi === S.seul); if (me) { this.fleche.position.set(me.x, me.y + 3 * me.e + Math.sin(T * 5) * .1, me.z); this.fleche.rotation.y = T * 2; } }
     else { this.j.forEach(a => a?.libere()); this.j = []; this.cle = []; this.anneaux.forEach(a => { a.visible = false; }); this.fleche.visible = false; }
     // Kader
     this.neon.position.y = S?.ph === 'accueil' ? 5.75 : 6.35;
@@ -264,7 +283,7 @@ export class Rendu {
   sol(px, py) { const v = V3.set(px / this.w * 2 - 1, 1 - py / this.h * 2, .5).unproject(this.cam).sub(this.cam.position), t = -this.cam.position.y / v.y; return { x: this.cam.position.x + v.x * t, z: this.cam.position.z + v.z * t }; }
   // Point du sol d'une arène, en pixels, avec la taille d'un mètre à cet endroit.
   pixel(x, z) { const v = V3.set(x, 0, z + DZ).project(this.cam), X = (v.x + 1) / 2 * this.w, Y = (1 - v.y) / 2 * this.h; return [X, Y, Math.abs((V3.set(x + 1, 0, z + DZ).project(this.cam).x + 1) / 2 * this.w - X)]; }
-  ecran(i, h = 2.75) { const a = typeof i === 'number' ? this.j[i] : i; if (!a) return null; const v = V3.set(a.x, a.y + h * a.e, a.z).project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; }
+  ecran(i, h = 2.75) { const a = typeof i === 'number' ? this.j[i] : i; if (!a) return null; const v = V3.set(a.x, a.y + h * a.e * (1 - .5 * (a.ch || 0)), a.z).project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; }
   // Portraits 2D pour les boutons et les cartes, faits une seule fois.
   portrait(perso, coul = '') {
     this.pc ||= new Map(); const k = perso + coul; let u = this.pc.get(k); if (u) return u; if (!this.pr2) { this.pr2 = { s: new THREE.Scene(), c: new THREE.PerspectiveCamera(28, 1, .1, 20), t: new THREE.WebGLRenderTarget(192, 192, { samples: 4, colorSpace: THREE.SRGBColorSpace }) }; const { s, c } = this.pr2; s.add(new THREE.HemisphereLight('#fff', '#a07fd0', 2.4)); const d = new THREE.DirectionalLight('#fff1d0', 1.7); d.position.set(-3, 5, 6); s.add(d); c.position.set(.7, 1.9, 4.2); c.lookAt(0, 1.52, 0); }
