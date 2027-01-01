@@ -62,8 +62,16 @@ const KADER = ouvert => ({
 });
 const cache = new Map();
 // Chaque couple (personnage, couleur) a sa propre clé : deux téléphones affichent forcément la même chose.
+// Squelette de dessin animé, à la place du personnage après 30 gorgées. L'écharpe garde la couleur du joueur.
+const OS = '#fbf6e6', osBras = k => [['c', OS, k * .05, -.17, .02, .11, .34, .11, 0, 0, k * .2], ['s', OS, 0, 0, 0, .19], ['s', OS, k * .09, -.37, .04, .24, .2, .22], ...[-1, 0, 1].map(i => ['s', OS, k * .1 + i * .075, -.47, .06, .075, .16, .08])], osPied = () => [['c', OS, 0, -.14, 0, .12, .3, .12], ['s', OS, -.04, 0, 0, .15], ['s', OS, 0, -.31, .08, .26, .17, .4]];
+const SQUELETTE = t => ({
+  body: { p: [0, 0, 0], g: [['c', OS, 0, .7, -.02, .13, .62, .13], ...[[.92, .74], [.76, .7], [.6, .58]].map(([y, w]) => ['o', OS, 0, y, .03, w, w * .8, .62, PI2]), ['s', OS, 0, .42, 0, .56, .2, .34], ['s', OS, -.18, .46, 0, .26, .24, .26], ['s', OS, .18, .46, 0, .26, .24, .26],
+    ['s', OS, 0, 1.56, 0, 1.06, .94, .96], ['r', OS, 0, 1.16, .12, .6, .36, .62], ...[-1, 1].flatMap(k => [['q', '#1b1330', k * .22, 1.52, .41, .34, .38, .18, 0, k * .2, 0, 1], ['q', '#8ff0ff', k * .21, 1.5, .5, .1, .12, .04, 0, 0, 0, 1]]), ['p', '#1b1330', 0, 1.32, .47, .13, .14, .07, 0, 0, 0, 1], ['b', '#1b1330', 0, 1.13, .425, .42, .035, .03, 0, 0, 0, 1], ...[-2, -1, 0, 1, 2].map(i => ['b', '#1b1330', i * .09, 1.13, .425 - Math.abs(i) * .008, .025, .14, .03, 0, 0, 0, 1]),
+    ['o', t, 0, 1.01, .02, .66, .56, 1.1, PI2], ['r', t, .2, .8, .33, .2, .42, .1, 0, 0, .15]] },
+  armL: { p: [-.5, .94, .05], g: osBras(-1) }, armR: { p: [.52, .94, .05], g: osBras(1) }, legL: { p: [-.19, .4, 0], g: osPied() }, legR: { p: [.19, .4, 0], g: osPied() },
+});
 export function modele(perso, c) {
-  const id = perso + '|' + c; let m = cache.get(id); if (m) return m; const def = perso === 'kader' ? KADER(0) : perso === 'kaderO' ? KADER(1) : PERSOS[perso][1](c); m = {}; for (const k in def) m[k] = { geo: build(def[k].g, .045), p: def[k].p }; cache.set(id, m); return m;
+  const id = perso + '|' + c; let m = cache.get(id); if (m) return m; const def = perso === 'kader' ? KADER(0) : perso === 'kaderO' ? KADER(1) : perso === 'os' ? SQUELETTE(c) : PERSOS[perso][1](c); m = {}; for (const k in def) m[k] = { geo: build(def[k].g, .045), p: def[k].p }; cache.set(id, m); return m;
 }
 const caisse = c => [['b', c, 0, .4, 0, .8, .78, .8], ...[-1, 1].flatMap(k => [['b', '#fff', k * .33, .4, 0, .1, .82, .84, 0, 0, 0, 1], ['b', '#fff', 0, .4 + k * .33, 0, .84, .1, .84, 0, 0, 0, 1]])];
 export const OBJETS = {
