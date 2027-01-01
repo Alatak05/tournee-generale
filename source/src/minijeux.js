@@ -9,6 +9,8 @@ export const MODES = { solo: '1 contre 3', ffa: 'Chacun pour soi', duo: '2 contr
 export const TX = 2.3, TZ0 = -3.6, TZ1 = .9, TV = 3.6, VOL = .78, RAYON = 1.045, COFFRES = ['à gauche', 'au milieu', 'à droite'];
 // Arène commune aux pistolets et au cache-cache. PLOTS : obstacles ronds [x, z, rayon].
 export const AX = 2.65, AZ0 = -4.3, AZ1 = 2.3, AC = -1, PLOTS = { pistolets: [[-1.4, -2.7, .5], [1.4, -2.7, .5], [-1.4, .7, .5], [1.4, .7, .5], [0, -1, .5]], aveugle: [[-1.75, -1.1, .55], [1.6, -2.7, .6], [1.5, .9, .55]], videur: [[0, -.4, .45]] }, PORTES = [-1.15, 1.15], BONUS = ['Vie', 'Rafale', 'Vitesse', 'Bouclier'], BV = 5.2;
+// Babyfoot : centre de la table, demi-largeur, demi-longueur, demi-but, et place des trois figurines d'un attaquant.
+export const BZ = -1, BX = 2.5, BL = 3.05, BUT = .95, ECARTS = [-1.5, 0, 1.5];
 const TERRAIN = { tartes: [TX, TZ0, TZ1], pistolets: [AX, AZ0, AZ1], aveugle: [AX, AZ0, AZ1], videur: [AX, -3.95, AZ1] };
 // Garde un point dans le terrain et hors des obstacles. Même calcul sur l'hôte et sur le téléphone du joueur.
 export function cale(jeu, p) { const [X, a, b] = TERRAIN[jeu]; for (const [x, z, r] of PLOTS[jeu] || []) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), R = r + .34; if (d < R) { const k = d > .001 ? R / d : 1; p.x = x + (d > .001 ? dx * k : R); p.z = z + dz * k; } } p.x = clamp(p.x, -X, X); p.z = clamp(p.z, a, b); return p; }
@@ -277,6 +279,43 @@ export const JEUX = {
     fin: S => classement(ALL.map(i => S.mg.v[i] ? 10 : S.mg.o[i])),
   },
 
+  babyfoot: {
+    // Une table, quatre barres. Équipe 0 en bas (elle attaque vers le fond), équipe 1 au fond. Par équipe : un gardien seul,
+    // et un attaquant avec deux figurines à ses côtés. m.b = balle [x, z, vx, vz] ; m.s = buts ; m.g[i] = gardien.
+    nom: 'Le babyfoot', court: 'BABYFOOT', mode: 'duo', duree: 60, vif: true, BUTS: 3,
+    regle: () => 'Un au but, un à l\'attaque. Glisse pour bouger, relâche pour TIRER ! Le premier à 3 buts gagne.',
+    init(S) { const g = [0, 0, 0, 0]; for (const e of [0, 1]) g[pick(ALL.filter(i => S.eq[i] === e))] = 1; S.mg = { g, x: [0, 0, 0, 0], z: ALL.map(i => BZ + (S.eq[i] ? -1 : 1) * (g[i] ? 2.5 : -1.35)), b: [0, BZ, 0, 0], s: [0, 0], k: [0, 0, 0, 0], d: -1, p: 0, v: [1, 1, 1, 1] }; S.bot = { ox: [0, 0, 0, 0], vx: [0, 0, 0, 0], cd: [0, 0, 0, 0] }; this.engage(S, Math.random() < .5 ? 0 : 1); },
+    // La balle repart du milieu, vers l'équipe e.
+    engage(S, e) { const m = S.mg; m.b = [rnd(-.5, .5), BZ, rnd(-1.2, 1.2), e ? -2 : 2]; m.p = 0; m.d = -1; },
+    vitesse: (S, i) => S.mg.g[i] ? 3.3 : 3, cadre(S, i, p) { const X = S.mg.g[i] ? 1.3 : .8; p.x = clamp(p.x, -X, X); p.z = S.mg.z[i]; return p; },
+    entree(S, i, c) { S.mg.x[i] = this.cadre(S, i, { x: +c[0] || 0 }).x; },
+    action(S, i, a) { const m = S.mg; if (a.k !== 't' || m.p || S.bot.cd[i] > 0) return; m.k[i] = .26; S.bot.cd[i] = .5; S.ev(['frappe', i]); },
+    tick(S, dt) {
+      const m = S.mg, B = S.bot, b = m.b; for (const i of ALL) { m.k[i] = Math.max(0, m.k[i] - dt); B.cd[i] -= dt; B.vx[i] = B.vx[i] * .6 + clamp((m.x[i] - B.ox[i]) / dt, -4, 4) * .4; B.ox[i] = m.x[i]; }
+      if (m.p) { m.p -= dt; if (m.p <= 0) { if (Math.max(...m.s) >= this.BUTS) return true; this.engage(S, B.e); } return; }
+      for (let q = 0; q < 4; q++) {
+        const h = dt / 4, z0 = b[1]; b[0] += b[2] * h; b[1] += b[3] * h;
+        if (Math.abs(b[0]) > BX - .2) { b[0] = Math.sign(b[0]) * (BX - .2); b[2] *= -.8; if (Math.abs(b[2]) > 1.5) S.ev(['bande']); }
+        const dz = b[1] - BZ, e = dz > 0 ? 0 : 1;
+        if (Math.abs(dz) > BL - .2) { if (Math.abs(b[0]) < BUT) { if (Math.abs(dz) > BL + .1) { const g = 1 - e, csc = m.d >= 0 && S.eq[m.d] !== g, a = m.d >= 0 ? m.d : ALL.find(i => S.eq[i] === g); m.s[g]++; m.w = g; m.p = m.s[g] >= this.BUTS ? 1.8 : 2.4; B.e = e; b[2] = b[3] = 0; S.ev(['but', g, a]); S.dit(csc ? 'csc' : 'but', { a }, csc ? 'rire' : 'joie', 1); return; } } else { b[1] = BZ + Math.sign(dz) * (BL - .2); b[3] *= -.7; S.ev(['bande']); } }
+        for (const i of ALL) for (const o of m.g[i] ? [0] : ECARTS) {
+          const f = S.eq[i] ? 1 : -1, dx = b[0] - m.x[i] - o, D = (b[1] - m.z[i]) * f, D0 = (z0 - m.z[i]) * f;
+          // Le tir part vers le but, du côté où la balle touche la figurine : à gauche du pied, il file à gauche.
+          if (m.k[i] > 0 && D > -.4 && D < .85 && Math.abs(dx) < .62) { const but = BZ + f * BL; b[3] = f * 8; b[2] = clamp((clamp(dx * 2.3, -1, 1) * BUT * 1.15 - b[0]) * 8 / Math.abs(but - b[1]) + B.vx[i] * .3, -7, 7); m.k[i] = 0; m.d = i; S.ev(['tape', i, b[0], b[1]]); }
+          // Une figurine arrête ce qui vient d'en face, et laisse passer les passes de son camp.
+          else if (b[3] * f < 0 && D0 >= .28 && D < .28 && Math.abs(dx) < .48) { b[1] = m.z[i] + f * .28; b[3] = f * Math.max(1.8, Math.abs(b[3]) * .4); b[2] = clamp(b[2] * .5 + dx * 3 + B.vx[i] * .35, -3, 3); m.d = i; S.ev(['bande']); }
+        }
+      }
+      const f = Math.exp(-.28 * dt); b[2] *= f; b[3] *= f; if (Math.abs(b[3]) < 1.8) b[3] = (Math.sign(b[3]) || 1) * 1.8;
+    },
+    bot(S, i, dt) {
+      const m = S.mg, b = m.b, q = S.bot[i] ||= { t: 0, e: 0, x: 0 }, f = S.eq[i] ? 1 : -1, D = (b[1] - m.z[i]) * f; if (m.p) return; q.t -= dt;
+      if (q.t < 0) { q.t = rnd(.14, .3); q.e = rnd(-.4, .4); const t = clamp(b[3] * f < 0 && D > 0 ? D / -(b[3] * f) : 0, 0, .5); let x = b[0] + b[2] * t; if (Math.abs(x) > BX - .2) x = Math.sign(x) * 2 * (BX - .2) - x; q.x = (m.g[i] ? clamp(x, -.95, .95) : x - ECARTS.map(o => [Math.abs(x - o - m.x[i]), o]).sort((p, r) => p[0] - r[0])[0][1]) + q.e; }
+      const v = this.vitesse(S, i) * .62 * dt; m.x[i] = this.cadre(S, i, { x: m.x[i] + clamp(q.x - m.x[i], -v, v) }).x;
+      if (D > -.35 && D < .7 && (m.g[i] ? [0] : ECARTS).some(o => Math.abs(b[0] - m.x[i] - o) < .55) && Math.random() < dt * 8) this.action(S, i, { k: 't' });
+    },
+    fin(S) { const [a, b] = S.mg.s; return a === b ? egalite() : duo(S, a > b ? 0 : 1, clamp(Math.abs(a - b), 1, 3)); },
+  },
   corde: {
     nom: 'Tir à la corde', court: 'CORDE', mode: 'duo', duree: 20, vif: true,
     regle: () => 'Martèle le gros bouton le plus vite possible !',
@@ -289,7 +328,7 @@ export const JEUX = {
   },
 
   telepathie: {
-    nom: 'Télépathie', court: 'TÉLÉPATHIE', mode: 'duo', duree: 70,
+    nom: 'Télépathie', court: 'TÉLÉPATHIE', mode: 'duo', duree: 60,
     regle: () => 'Réponds la même chose que ton équipier. Interdit de parler ou de faire des signes !',
     init(S) { S.mg = { n: 0, pts: [0, 0] }; this.question(S); },
     question(S) { const m = S.mg; m.q = TELEPATHIE[fresh(S, 't', TELEPATHIE)]; m.r = [-1, -1, -1, -1]; m.e = 'choix'; m.t = 8; S.bot = {}; },

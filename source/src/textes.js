@@ -33,6 +33,15 @@ export const REPLIQUES = {
   vote: [
     'L\'heure des règlements de comptes ! Votez, dénoncez, reniez vos amis !', 'Balance ton pote ! C\'est anonyme, donc soyez MÉCHANTS !', 'Vous vous aimez bien ? Parfait. Dans trente secondes, c\'est fini !',
   ],
+  babyfoot: [
+    'BABYFOOT ! {a} et {b} d\'un côté, et les ROULETTES sont interdites ! Je vous surveille !', 'Le premier à trois buts gagne. Et celui qui secoue la table, je le SORS !', 'Un au but, un à l\'attaque ! {a}, {b}, si ça rentre, c\'est toujours la faute de l\'autre !',
+  ],
+  but: [
+    'BUUUUT de {a} ! Même la machine à glaçons applaudit !', '{a} MARQUE ! Le gardien cherche encore la balle !', 'Oh la praline de {a} ! Ça mérite une statue devant le vestiaire !', 'BUT ! {a} a le poignet en OR !', 'Et c\'est DEDANS ! {a}, tu me signeras un sous-bock !',
+  ],
+  csc: [
+    'Contre son camp, {a} ! Ton équipe te remercie !', 'BUT de {a}… dans son propre but ! Quelle générosité !', '{a} a marqué ! Du mauvais côté, mais {a} a marqué !',
+  ],
   corde: [
     'À vos pouces ! {a} et {b} d\'un côté, les victimes de l\'autre. Ou l\'inverse !', 'Tir à la corde ! Martelez l\'écran comme s\'il vous devait de l\'argent !', 'On tire, on transpire, on évite de casser le téléphone. MARTELEZ !',
   ],

@@ -8,8 +8,8 @@ export const COLS = ['#2f8dff', '#ff4b4b', '#2fc95a', '#ffc21f'], EQ = ['#ff8a1f
 
 // Dix manches : chacun est seul une fois, chaque paire se forme une fois, et trois « chacun pour soi ». Presque tous les mini-jeux passent à chaque partie.
 function programme() {
-  const seuls = shuffle(ALL), paires = shuffle(PAIRES), par = m => shuffle(Object.keys(JEUX).filter(k => JEUX[k].mode === m)), J = { solo: par('solo'), duo: ['telepathie', 'corde'], ffa: par('ffa') };
-  // Trois duos pour que chacun fasse équipe avec chacun : la télépathie revient, avec de nouvelles questions.
+  const seuls = shuffle(ALL), paires = shuffle(PAIRES), par = m => shuffle(Object.keys(JEUX).filter(k => JEUX[k].mode === m)), J = { solo: par('solo'), duo: par('duo'), ffa: par('ffa') };
+  // Trois duos, pour que chacun fasse équipe avec chacun.
   let modes; do modes = shuffle(['solo', 'solo', 'solo', 'solo', 'duo', 'duo', 'duo', 'ffa', 'ffa', 'ffa']); while (modes.some((m, i) => i && m === modes[i - 1]));
   // Tournées générales : la roue s'arrête sur « +2 pour tous » une ou deux fois par partie, et sur « +5 pour tous » une partie sur quatre, vers la fin.
   const plus = Array(NB).fill(0), ou = shuffle([1, 2, 3, 4, 5, 6, 7, 8]); plus[ou[0]] = 2; if (Math.random() < .5) plus[ou[1]] = 2; if (Math.random() < .25) plus[6 + Math.random() * 3 | 0] = 5;

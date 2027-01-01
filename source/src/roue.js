@@ -22,6 +22,7 @@ const DESSINS = {
   coupe() { poly('#ffcb2e', [[-17, 4], [14, -13], [17, 4]]); bloc('#ffb21f', -17, 4, 34, 11); rond('#e08a00', -6, 10, 3, 0); rond('#e08a00', 8, 9, 2.5, 0); rond('#e08a00', 7, -2, 3, 0); },
   chrono() { bloc('#ff3b4e', -4, -19, 8, 6); rond('#ff3b4e', 0, 2, 15); rond('#fff', 0, 2, 10, 2.5); ligne(N, 3, [0, 2], [0, -4]); ligne(N, 3, [0, 2], [4, 4]); },
   differences() { ligne(N, 10, [5, 5], [14, 14]); ligne('#ff8a1f', 4.5, [6, 6], [14, 14]); rond('#a8e6ff', -3, -3, 11.5, 4); ligne('#fff', 3, [-9, -4], [-5, -9]); },
+  babyfoot() { ligne(N, 6, [-19, -5], [19, -5]); ligne('#cfd6e6', 2, [-18, -5], [18, -5]); bloc('#2f8dff', -6, -9, 12, 16); bloc('#2f8dff', -4, 7, 8, 8); rond('#ffc79a', 0, -13, 5); rond('#fff', 13, 11, 5); },
   vote() { bloc('#fff', -7, -18, 14, 16); ligne('#ff3b4e', 3, [-3, -14], [3, -8]); ligne('#ff3b4e', 3, [3, -14], [-3, -8]); bloc('#8a4bff', -16, -3, 32, 18); ligne(N, 3.5, [-9, 2], [9, 2]); },
   pistolets() { poly('#2fc95a', [[-15, -10], [12, -10], [12, -1], [1, -1], [-3, 13], [-13, 13], [-10, -1], [-15, -1]]); bloc('#ffcb2e', -8, -16, 11, 6); rond('#3fb4ff', 17, -6, 3.5, 2.5); },
   sumo() { rond('#ff4b4b', -9, 4, 9.5); rond('#2f8dff', 9, 4, 9.5); poly('#ffe03b', [[0, -19], [3, -12], [10, -12], [4, -7], [0, -2], [-4, -7], [-10, -12], [-3, -12]], 2.5); for (const [a, k] of [[-9, 1], [9, -1]]) rond(N, a + k * 4, 2, 1.8, 0); },
@@ -38,7 +39,9 @@ export function disque(cv, g = -1) {
     const J = JEUX[k], m = J ? J.mode : k, t = J ? J.court : k + ' GORGÉES', a = i * TAU / n - Math.PI / 2; vu[m] = (vu[m] || 0) + 1; const [c1, c2] = TONS[m][vu[m] % TONS[m].length], f = x.createRadialGradient(0, 0, 50, 0, 0, R); f.addColorStop(0, c2); f.addColorStop(1, c1);
     const part = () => { x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R, a - D, a + D); x.closePath(); }; part(); x.fillStyle = f; x.fill(); x.lineWidth = 5; x.strokeStyle = N; x.stroke();
     x.save(); x.rotate(a); x.beginPath(); x.moveTo(70, -70 * Math.tan(D) + 4.5); x.lineTo(R - 4, -(R - 4) * Math.tan(D) * .985 + 5); x.lineWidth = 2.5; x.strokeStyle = '#ffffff66'; x.stroke();
-    let p = 36; x.font = p + 'px Lilita'; const l = x.measureText(t).width; if (l > 128) x.font = (p = p * 128 / l) + 'px Lilita'; x.textAlign = 'right'; x.textBaseline = 'middle'; x.lineWidth = 8; x.strokeStyle = N; x.strokeText(t, 197, 2); x.fillStyle = k === '+5' ? '#ffcb2e' : '#fff'; x.fillText(t, 197, 1);
+    // Les lettres grandissent du centre vers le bord, comme la part. On prend la plus grande taille qui tient entre 200 et 74.
+    x.font = '100px Lilita'; x.textAlign = 'right'; x.textBaseline = 'middle'; const larg = [...t].map(c => x.measureText(c).width / 100), lettres = P => { let r = 200; const l = []; for (let q = t.length - 1; q >= 0; q--) { const p = P * (.12 + .88 * r / 200); l.push([t[q], r, p]); r -= larg[q] * p; } return [l, r]; };
+    let P = 47; while (lettres(P)[1] < 74) P--; const L = lettres(P)[0]; x.strokeStyle = N; for (const [c, r, p] of L) { x.font = p + 'px Lilita'; x.lineWidth = p * .24; x.strokeText(c, r, 1 + p * .04); } x.fillStyle = k === '+5' ? '#ffcb2e' : '#fff'; for (const [c, r, p] of L) { x.font = p + 'px Lilita'; x.fillText(c, r, 1); }
     x.translate(231, 0); x.rotate(Math.PI / 2); x.beginPath(); x.arc(0, 3, 27, 0, TAU); x.fillStyle = N; x.fill(); x.beginPath(); x.arc(0, 0, 26, 0, TAU); x.fillStyle = k === '+5' ? '#8a4bff' : '#fff6e0'; x.fill(); x.lineWidth = 4; x.strokeStyle = N; x.stroke(); DESSINS[k] && DESSINS[k](); x.restore();
     if (g >= 0 && g !== i) { part(); x.fillStyle = '#1b133088'; x.fill(); }
   });
