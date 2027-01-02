@@ -57,8 +57,9 @@ button.pf{display:flex;align-items:center;justify-content:center;gap:12px}.pf>i{
 /* Caches presque opaques (fe) et non opaques : sinon Chrome croit la 3D entièrement cachée et ne la dessine plus dans le halo. */
 #nuit,#ondes{position:fixed;inset:0;pointer-events:none;overflow:hidden}#nuit{z-index:1}#nuit>*{position:absolute;will-change:transform;background:#0b0618fe}#nuit i{left:-200px;top:-200px;width:400px;height:400px;background:radial-gradient(circle,#0000 89.5px,#0b0618f2 142px,#0b0618 198px)}#nuit b{inset:0}#ondes{z-index:2}#ondes i{position:absolute;border-radius:50%;border:8px solid var(--or);animation:onde 1.4s ease-out both}#ondes b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;font-style:normal;font-size:22px;text-shadow:var(--o)}@keyframes onde{0%{transform:scale(.1);opacity:1}60%{opacity:.8}100%{transform:scale(1);opacity:0}}
 #menu .jeux{grid-template-columns:repeat(4,1fr);gap:6px}#menu .jeux button{min-height:40px;font-size:clamp(10.5px,3.3vw,14px);padding:5px 1px;background:#e3269a;touch-action:manipulation}#menu .jeux .tour2{background:#16a34a}#menu .jeux .tour5{background:#2b1a5c;color:#ffcb2e}
+#calc.mot{font-size:19px!important;line-height:36px;max-height:36px;overflow:hidden}
 .buts .vent{color:#8ff0ff;font-size:19px}
-.astuce.buts.calc{font-size:30px;width:100%;justify-content:space-between}.calcs{width:100%;margin-bottom:5px;pointer-events:auto;grid-template-columns:repeat(4,1fr)}.calcs button{font-size:28px;min-height:58px;touch-action:none}.calcs .juste{background:#2fc95a!important;opacity:1!important}.calcs .rate{background:#ff3b4e!important;opacity:1!important}
+.astuce.buts.calc{font-size:30px;width:100%;justify-content:space-between}.calcs{width:100%;margin-bottom:5px;pointer-events:auto;grid-template-columns:repeat(4,1fr)}.calcs button{font-size:28px;min-height:58px;touch-action:none}.calcs .juste{background:#2fc95a!important;opacity:1!important;filter:none!important}.calcs .rate{background:#ff3b4e!important;opacity:1!important;filter:none!important}
 .astuce.buts{display:flex;align-items:center;gap:10px;font-size:15px;line-height:1.25;padding:6px 9px}.buts i{flex:none;font-style:normal;min-width:40px;text-align:center;font-size:27px;line-height:36px;border-radius:12px;border:4px solid var(--encre);text-shadow:0 2px 0 var(--encre)}.buts .saute{animation:but .7s}@keyframes but{30%{transform:scale(1.7)}}
 .astuce{background:#1b1330d0;border-radius:14px;padding:8px 14px;font-size:17px;text-align:center}.pas{position:fixed!important;inset:0;z-index:-1;max-width:none}
 #stick{position:fixed;width:104px;height:104px;margin:-52px;border-radius:50%;background:#1b133055;border:3px solid #fff7;pointer-events:none;z-index:3;display:none}#stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#fff;border:3px solid var(--encre)}
@@ -90,7 +91,7 @@ button.pf{display:flex;align-items:center;justify-content:center;gap:12px}.pf>i{
 <script>// Charge le jeu en insistant : sur un mauvais réseau, on voit toujours où ça en est, jamais une page blanche.
 // Tant que des données arrivent, on attend, même longtemps : recommencer à zéro sur une connexion lente ne finirait jamais.
 (function () {
-  var n = 0, TAILLE = +'817679', dit = function (m, b) { var c = document.getElementById('charge'); if (!c) return; c.textContent = m; if (b) { var x = document.createElement('button'); x.textContent = 'Réessayer'; x.style.marginTop = '16px'; x.onclick = function () { location.reload(); }; c.appendChild(x); } };
+  var n = 0, TAILLE = +'818193', dit = function (m, b) { var c = document.getElementById('charge'); if (!c) return; c.textContent = m; if (b) { var x = document.createElement('button'); x.textContent = 'Réessayer'; x.style.marginTop = '16px'; x.onclick = function () { location.reload(); }; c.appendChild(x); } };
   function apres() {
     var i = document.createElement('link'); i.rel = 'icon'; i.href = 'icone-192.png'; document.head.appendChild(i);
     // La copie pour les prochaines fois se fait une fois le jeu ouvert, pour ne pas ralentir la première.
@@ -100,7 +101,7 @@ button.pf{display:flex;align-items:center;justify-content:center;gap:12px}.pf>i{
     var x = new XMLHttpRequest(), t, debut = Date.now(), fini = false;
     function rate() { if (fini) return; fini = true; clearTimeout(t); x.abort(); if (++n < 4) { dit('Le réseau est capricieux, Kader insiste…'); setTimeout(essaie, n * 1200); } else dit('Impossible de charger le jeu sur ce réseau. Essaie sans le wifi, ou avec un autre wifi.', true); }
     function vit() { clearTimeout(t); t = setTimeout(rate, 30000); }
-    x.open('GET', 'game.js?v=22c34968' + (n ? '&e=' + n : '')); vit(); x.onerror = rate;
+    x.open('GET', 'game.js?v=df173757' + (n ? '&e=' + n : '')); vit(); x.onerror = rate;
     setTimeout(function () { if (!fini && !x.responseText) dit('Connexion très lente, ça arrive…'); }, 6000);
     x.onprogress = function (e) { if (fini) return; vit(); if (Date.now() - debut > 1500) dit('Kader ouvre L\'Alogène… ' + Math.min(99, Math.round(e.loaded / TAILLE * 100)) + ' %'); };
     x.onload = function () { if (fini) return; if (x.status !== 200) return rate(); fini = true; clearTimeout(t); dit('Kader ouvre L\'Alogène…'); var s = document.createElement('script'); s.text = x.responseText; document.body.appendChild(s); if (window.__tg) setTimeout(apres, 3000); };

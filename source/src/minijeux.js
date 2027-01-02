@@ -332,21 +332,24 @@ export const JEUX = {
     fin(S) { const [a, b] = S.mg.s; return a === b ? egalite() : duo(S, a > b ? 0 : 1, clamp(Math.abs(a - b), 1, 3)); },
   },
   bouchons: {
-    // Par équipe e : m.c[i] = 1 pour le calculateur ; m.n[e] = calcul en cours ; m.p[e] = pénalité ; m.u[e] = bouchons en réserve ;
+    // Par équipe e : m.c[i] = 1 pour le calculateur ; m.n = calcul en cours, le même pour les deux : le premier qui trouve prend le bouchon ; m.q = qui vient de le gagner, affiché pendant m.a ; m.p[e] = pénalité ; m.u[e] = bouchons en réserve ;
     // m.g[e] = coupes encore debout (un bit par coupe). m.b = bouchons en vol [id, équipe, x, y, temps de vol, vent].
     // m.w = vent, le même pour les deux : il décale l'arrivée des bouchons tirés pendant qu'il souffle. Un bouchon garde le vent de son départ.
-    nom: 'Bataille de bouchons', court: 'BOUCHONS', mode: 'duo', duree: 50, vif: true, PENA: 3, RECH: .5,
-    regle: () => 'Un calcule : chaque bonne réponse donne un bouchon. L\'autre tire sur sa pyramide. La première rasée gagne !',
-    init(S) { const c = [0, 0, 0, 0]; for (const e of [0, 1]) c[pick(ALL.filter(i => S.eq[i] === e))] = 1; S.mg = { c, gr: Math.random() * 1e5 | 0, n: [0, 0], p: [0, 0], u: [1, 1], r: [0, 0], g: [PLEIN, PLEIN], b: [], k: 0, f: 0, w: 0 }; S.bot = { vent: rnd(5, 8) }; },
+    nom: 'Bataille de bouchons', court: 'BOUCHONS', mode: 'duo', duree: 50, vif: true, PENA: 3, RECH: .5, PAUSE: .9, DUEL: .22,
+    regle: () => 'Calculateurs : même calcul, le plus rapide gagne un bouchon. Tireurs : rasez votre pyramide avant l\'autre !',
+    init(S) { const c = [0, 0, 0, 0]; for (const e of [0, 1]) c[pick(ALL.filter(i => S.eq[i] === e))] = 1; S.mg = { c, gr: Math.random() * 1e5 | 0, n: 0, q: -1, a: 0, p: [0, 0], u: [2, 2], r: [0, 0], g: [PLEIN, PLEIN], b: [], k: 0, f: 0, w: 0 }; S.bot = { vent: rnd(5, 8) }; },
     action(S, i, a) {
       const m = S.mg, e = S.eq[i]; if (m.f) return;
-      if (a.k === 'r' && m.c[i]) { if (a.n !== m.n[e] || m.p[e] > 0) return; if (a.v === calcul(m.gr, m.n[e])[2]) { m.n[e]++; m.u[e]++; S.ev(['juste', i, e]); } else { m.p[e] = this.PENA; S.ev(['erreur', i, e]); if (Math.random() < .5) S.dit('calcul', { a: i }, 'rire', 1); } }
+      if (a.k === 'r' && m.c[i]) { if (a.n !== m.n || m.a > 0 || m.p[e] > 0) return;
+        // Duel de vitesse : chaque téléphone mesure son propre temps (a.t). On attend un court instant la réponse de l'autre, pour que le réseau n'avantage personne.
+        if (a.v === calcul(m.gr, m.n)[2]) { const t = Number.isFinite(+a.t) ? Math.max(.2, +a.t) : 99, d = S.bot.duel; if (!d) S.bot.duel = { i, t, r: this.DUEL }; else if (d.i !== i && t < d.t) { d.i = i; d.t = t; } } else { m.p[e] = this.PENA; S.ev(['erreur', i, e]); if (Math.random() < .5) S.dit('calcul', { a: i }, 'rire', 1); } }
       else if (a.k === 't' && !m.c[i]) { const x = +a.x, y = +a.y; if (!Number.isFinite(x + y) || m.u[e] < 1 || m.r[e] > .12) return; m.u[e]--; m.r[e] = this.RECH;
         // Le vent vient de changer et le téléphone ne le savait pas encore : on garde celui que le tireur voyait.
         const v = S.bot.avant, w = v && S.clock - v[1] < .4 && a.w === v[0] ? v[0] : m.w; m.b.push([m.k++, e, clamp(x, -2.6, 2.6), clamp(y, .2, 3.8), 0, w]); S.ev(['bouchon', i]); }
     },
     tick(S, dt) {
-      const m = S.mg; if (m.f) { m.f -= dt; return m.f <= 0; } S.bot.vent = (S.bot.vent ?? rnd(3, 6)) - dt; if (S.bot.vent < 0) { S.bot.avant = [m.w, S.clock]; m.w = m.w ? 0 : pick([-1, 1]) * Math.round(rnd(.45, 1.15) * 100) / 100; S.bot.vent = m.w ? rnd(5, 8) : rnd(3, 6); S.ev(['vent', m.w]); if (m.w && Math.random() < .6) S.dit('vent', {}, 'choc', 1); }
+      const m = S.mg; if (m.f) { m.f -= dt; return m.f <= 0; } const du = S.bot.duel; if (du && (du.r -= dt) <= 0) { S.bot.duel = null; const e = S.eq[du.i]; m.u[e]++; m.q = du.i; m.a = this.PAUSE; S.ev(['juste', du.i, e]); } else if (m.a > 0) { m.a -= dt; if (m.a <= 0) { m.a = 0; m.q = -1; m.n++; } }
+      S.bot.vent = (S.bot.vent ?? rnd(3, 6)) - dt; if (S.bot.vent < 0) { S.bot.avant = [m.w, S.clock]; m.w = m.w ? 0 : pick([-1, 1]) * Math.round(rnd(.45, 1.15) * 100) / 100; S.bot.vent = m.w ? rnd(5, 8) : rnd(3, 6); S.ev(['vent', m.w]); if (m.w && Math.random() < .6) S.dit('vent', {}, 'choc', 1); }
       for (const e of [0, 1]) { m.p[e] = Math.max(0, m.p[e] - dt); m.r[e] = Math.max(0, m.r[e] - dt); }
       for (const b of m.b) { b[4] += dt; if (b[4] < BT || m.f) continue; const e = b[1]; let n = -1, dm = .3; for (let k = 0; k < NC; k++) if (m.g[e] >> k & 1) { const d = Math.hypot(b[2] + b[5] - COUPES[k].x, b[3] - COUPES[k].y); if (d < dm) { dm = d; n = k; } }
         if (n < 0) { S.ev(['rate', e]); continue; } const av = reste(m.g[e]); m.g[e] &= ~(1 << n); for (let k = 0; k < NC; k++) if (COUPES[k].r && COUPES[k].sous.every(s => !(m.g[e] >> s & 1))) m.g[e] &= ~(1 << k); const nb = av - reste(m.g[e]), i = ALL.find(k => S.eq[k] === e && !m.c[k]); S.ev(['coupes', i, e, nb]); if (!m.g[e]) { m.f = 1.8; S.dit('pyramide', { a: i }, 'joie', 1); } else if (nb >= 4) S.dit('cascade', { a: i }, 'choc', 1); }
@@ -354,7 +357,7 @@ export const JEUX = {
     },
     bot(S, i, dt) {
       const m = S.mg, e = S.eq[i], q = S.bot[i] ||= { t: rnd(2.5, 4.5) }; if (m.f) return;
-      if (m.c[i]) { if (m.p[e] > 0) return; q.t -= dt; if (q.t > 0) return; q.t = rnd(2.2, 5); const [, c, v] = calcul(m.gr, m.n[e]); this.action(S, i, { k: 'r', n: m.n[e], v: Math.random() < .88 ? v : c.find(x => x !== v) }); }
+      if (m.c[i]) { if (q.n !== m.n) { q.n = m.n; q.t = q.T = rnd(1.8, 4.6); } if (m.p[e] > 0 || m.a > 0) return; q.t -= dt; if (q.t > 0) return; q.t = rnd(.8, 2); const [, c, v] = calcul(m.gr, m.n); this.action(S, i, { k: 'r', n: m.n, t: q.T, v: Math.random() < .88 ? v : c.find(x => x !== v) }); }
       else { if (!m.u[e] || m.r[e]) return; q.t -= dt; if (q.t > 0) return; q.t = rnd(.6, 1.6); const l = COUPES.filter((_, k) => m.g[e] >> k & 1), c = l[Math.random() * Math.random() * l.length | 0]; if (c) this.action(S, i, { k: 't', x: c.x - m.w * rnd(.5, 1.2) + rnd(-.45, .45), y: c.y + rnd(-.42, .42) }); }
     },
     fin(S) { const [a, b] = S.mg.g.map(reste), d = Math.abs(a - b); return d ? duo(S, a < b ? 0 : 1, d >= 6 ? 3 : d >= 3 ? 2 : 1) : egalite(); },

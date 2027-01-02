@@ -43,7 +43,7 @@ export const REPLIQUES = {
     'Contre son camp, {a} ! Ton équipe te remercie !', 'BUT de {a}… dans son propre but ! Quelle générosité !', '{a} a marqué ! Du mauvais côté, mais {a} a marqué !',
   ],
   bouchons: [
-    'Un cerveau et un tireur par équipe ! {a}, {b}, décidez vite lequel des deux a un cerveau !', 'CALCUL MENTAL et champagne ! Pas de bonne réponse, pas de bouchon !', 'Les maths, c\'est ce qui vous sépare du dernier métro. Et de la pyramide !',
+    'Un cerveau et un tireur par équipe ! {a}, {b}, décidez vite lequel des deux a un cerveau !', 'CALCUL MENTAL et champagne ! Le premier qui trouve prend le bouchon !', 'Les maths, c\'est ce qui vous sépare du dernier métro. Et de la pyramide !',
   ],
   calcul: ['{a}, même la caisse enregistreuse a toussé !', 'FAUX ! {a}, c\'est toi qui fais l\'addition ce soir ? On est mal !', 'Raté, {a} ! Trois secondes au coin, avec une calculatrice !', '{a} compte comme après minuit !'],
   vent: ['Qui a ouvert la porte ?! Attention, COURANT D\'AIR !', 'Ça souffle ! Tenez vos perruques et corrigez le tir !', 'J\'ai mis la clim à fond. Oui, EXPRÈS !'],
