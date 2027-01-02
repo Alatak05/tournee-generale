@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { build, modele, OBJETS, PERSOS } from './modeles.js';
 import { COLS, EQ } from './jeu.js'; import { BAR } from './textes.js'; import { TX, TZ0, TZ1, RAYON, VOL, AX, AZ0, AZ1, AC, PLOTS, PORTES, BV, BZ, BX, BL, BUT, ECARTS, BT, BY, BPX, COUPES, NC } from './minijeux.js';
-const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V3 = new THREE.Vector3(), S3 = new THREE.Vector3(), C = new THREE.Color(), E = new THREE.Euler(), PI = Math.PI, ease = (v, c, k, dt) => v + (c - v) * (1 - Math.exp(-k * dt)), hash = n => { const s = Math.sin(n * 127.1) * 43758.5; return s - Math.floor(s); };
+const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V3 = new THREE.Vector3(), S3 = new THREE.Vector3(), V4 = new THREE.Vector3(), VOILE = .4, C = new THREE.Color(), E = new THREE.Euler(), PI = Math.PI, ease = (v, c, k, dt) => v + (c - v) * (1 - Math.exp(-k * dt)), hash = n => { const s = Math.sin(n * 127.1) * 43758.5; return s - Math.floor(s); };
 // Les arènes sont dessinées un peu vers l'avant, pour laisser l'estrade à Kader.
 export const DZ = 1.5; const ARENES = ['pistolets', 'aveugle', 'videur', 'sumo', 'babyfoot'], TABLE = .94;
 const CONF = ['#ff4b8b', '#ffcb2e', '#5fe0ff', '#7dff8a', '#b98bff', '#ff8a1f'];
@@ -99,8 +99,24 @@ export class Rendu {
   // Tout ce qui servira plus tard est préparé d'avance, pour éviter un à-coup au premier verre ou au premier tir :
   // les effets de lumière tout de suite, les objets un par un pendant l'accueil et entre les manches.
   prepare() {
-    const g = new THREE.Group(); g.add(new Verre(this, 'chope'), new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), 1)); this.scene.add(g); this.r.compile(this.scene, this.cam); this.scene.remove(g); this.modeleVerre = g;
+    const g = new THREE.Group(); g.add(new Verre(this, 'chope'), new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), 1), ...[this.clair(this.mat), this.clair(this.peau), this.creux = Object.assign(this.mat.clone(), { colorWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })].map(m => new THREE.Mesh(this.balle.geometry, m))); this.scene.add(g); this.r.compile(this.scene, this.cam); this.scene.remove(g); this.modeleVerre = g;
     this.aFaire = [...Object.keys(OBJETS).map(k => () => this.geo(k)), ...['soft', 'shot'].map(k => () => new Verre(this, k).liq.material.dispose())];
+  }
+  clair(m) { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.transparent = true; return c; }
+  // Rend un objet plus ou moins transparent (v de 0 à 1). On dessine d'abord sa profondeur seule, pour voir à travers lui sans voir ses pièces internes.
+  voile(o, v) {
+    if (v > .98) { if (o.voilee) { o.voilee = false; o.traverse(q => { if (q.plein) { q.material = q.plein; q.plein = null; q.renderOrder = 0; q.creuse.visible = false; } }); } return; }
+    o.voilee = true; const V = o.voiles ||= [this.mat, this.peau].map(m => this.clair(m)), L = []; V[0].opacity = V[1].opacity = v; o.traverse(q => { if (q.isMesh && (q.plein || q.material === this.mat || q.material === this.peau)) L.push(q); });
+    for (const q of L) { if (!q.plein) { q.plein = q.material; q.material = V[q.plein === this.mat ? 0 : 1]; q.renderOrder = 2; if (!q.creuse) { q.creuse = new THREE.Mesh(q.geometry, this.creux); q.creuse.renderOrder = 1; q.add(q.creuse); } q.creuse.visible = true; } q.creuse.geometry = q.geometry; }
+  }
+  // Babyfoot : tout ce qui se trouve entre l'œil et la balle devient transparent, le temps qu'elle repasse à découvert.
+  devoile(balle, actif, dt) {
+    const dz = this.decor.babyfoot.position.z, b = V3.copy(balle); b.z += dz; // la table est décalée par rapport aux joueurs
+    const D = V4.copy(this.cam.position).sub(b).normalize(), cache = (x, y, z, r) => { const p = S3.set(x - b.x, y - b.y, z - b.z), d = p.dot(D); return d > .12 && p.addScaledVector(D, -d).length() < r; };
+    const fait = (o, oui) => { o.op = ease(o.op ?? 1, actif && oui ? VOILE : 1, oui ? 18 : 8, dt); this.voile(o, o.op); };
+    for (const a of this.j) if (a) fait(a.g, [.3, .7, 1.1, 1.5, 1.9].some(h => cache(a.x, a.y + h * a.e, a.z, .5 * a.e + .14)));
+    for (const p of this.pions) fait(p, [-.35, 0, .36].some(h => cache(p.position.x, p.position.y + h, p.position.z + dz, .36)));
+    for (const o of this.barres) fait(o, cache(b.x, o.position.y, o.position.z + dz, .22));
   }
   cuit(k, f) { let g = this.geos.get(k); if (!g) this.geos.set(k, g = f()); return g; }
   geo(k) { let g = this.geos.get(k); if (!g) this.geos.set(k, g = k === 'ombre' ? new THREE.CircleGeometry(.5, 20) : build(OBJETS[k](), .035)); return g; }
@@ -196,7 +212,8 @@ export class Rendu {
       if (!m.p && S.ph === 'jeu') { b.x += b.vx * dt; b.z += b.vz * dt; if (Math.abs(b.x) > BX - .2) { b.x = Math.sign(b.x) * (BX - .2); b.vx *= -.8; } if (Math.abs(b.z - BZ) > BL - .2 && Math.abs(b.x) > BUT) { b.z = BZ + Math.sign(b.z - BZ) * (BL - .2); b.vz *= -.7; } }
       const o = this.balle; o.visible = this.balleO.visible = !(m.p && m.p < .3); o.position.set(b.x, .29, b.z); o.rotation.x += b.vz * dt * 3; o.rotation.z -= b.vx * dt * 3; this.balleO.position.set(b.x, .1, b.z);
       for (let i = 0; i < 4; i++) this.frappe[i] = Math.max(0, this.frappe[i] - dt); for (const p of this.pions) { const i = [0, 1, 2, 3].find(k => S.eq[k] === p.e && !m.g[k]), a = this.j[i]; if (!a) continue; const f = p.e ? 1 : -1, u = this.frappe[i] / .26; p.position.set(a.x + p.s * ECARTS[2], .58, m.z[i]); p.rotation.x = -f * Math.sin(u * PI) * 1.1 * (u > .5 ? -.6 : 1); }
-    } else this.bb = null;
+      this.devoile(o.position, o.visible, dt);
+    } else if (this.bb) { this.bb = null; for (const o of [...this.j.map(a => a?.g), ...this.pions, ...this.barres]) if (o) { o.op = 1; this.voile(o, 1); } }
     if (jeu === 'pistolets') {
       this.zone.visible = m.r < 9; if (this.zone.visible) { this.zr = ease(this.zr || 6, m.r, 6, dt); this.zone.scale.set(this.zr, 1, this.zr); } else this.zr = 0;
       const vus = new Set(); let n = 0; for (const [id, x, z, a, i] of m.p) { let b = this.bl.get(id); if (!b) this.bl.set(id, b = { x, z, sx: x, sz: z }); b.x += Math.sin(a) * BV * dt; b.z += Math.cos(a) * BV * dt; if (b.sx !== x || b.sz !== z) { b.sx = x; b.sz = z; b.x += (x - b.x) * .3; b.z += (z - b.z) * .3; } vus.add(id); if (n < 48) { this.balles.setMatrixAt(n, M4.compose(V3.set(b.x, .85, b.z), Q.setFromEuler(E.set(0, a, 0)), S3.set(1, 1, 1.7))); this.balles.setColorAt(n++, C.set(COLS[i])); } } for (const k of this.bl.keys()) if (!vus.has(k)) this.bl.delete(k); this.balles.count = n; this.balles.instanceMatrix.needsUpdate = true; this.balles.instanceColor.needsUpdate = true;
