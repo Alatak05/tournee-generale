@@ -116,7 +116,7 @@ export const JEUX = {
 
   // 1, 2, 3, soleil au comptoir. b : ce que fait le barman ; d : part de la pinte bue ; l : hauteur du verre (0 posé, 1 à la bouche).
   soleil: {
-    nom: '1, 2, 3, barman !', court: '1, 2, 3', mode: 'solo', duree: 40, vif: true, PINTE: 13, ALERTE: .5, ATTENTE: 2, LIBRES: 3,
+    nom: '1, 2, 3, barman !', court: '1, 2, 3', mode: 'solo', duree: 40, vif: true, PINTE: 9.75, ALERTE: .5, ATTENTE: 2, LIBRES: 3,
     regle: (S, i) => i === S.seul ? 'Tu es le barman, de dos. Retourne-toi pour surprendre ceux qui boivent, et feinte autant que tu veux !' : 'Garde appuyé pour boire dans le dos du barman. Relâche avant qu\'il se retourne ! Finis ta pinte pour gagner.',
     init(S) { S.mg = { b: 'dos', t: 0, c: 0, n: 0, d: [0, 0, 0, 0], l: [0, 0, 0, 0], h: [0, 0, 0, 0], v: [1, 1, 1, 1], g: 0 }; S.bot = {}; },
     entree(S, i, c) { if (i !== S.seul) S.mg.h[i] = c[2] ? 1 : 0; },
