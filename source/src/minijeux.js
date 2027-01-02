@@ -197,7 +197,7 @@ export const JEUX = {
   },
 
   chrono: {
-    nom: 'Le chrono invisible', court: 'CHRONO', mode: 'ffa', duree: 50,
+    nom: 'Le chrono invisible', court: 'CHRONO', mode: 'ffa', duree: 80, direct: true, // direct : pas de « 3, 2, 1 » avant le jeu, chaque manche a déjà le sien ; duree : assez pour finir les trois manches, même si personne n'appuie
     regle: () => 'On te donne un temps. Le chrono part, puis disparaît après 1 seconde ! Appuie quand tu penses que le temps est atteint. Trois manches, et le dernier boit 2 gorgées.',
     init(S) { S.mg = { n: 0, ec: [0, 0, 0, 0] }; this.temps(S); },
     // c : le temps à deviner ; k : ce que chacun a mesuré ; ec : écarts cumulés, en secondes. MAX : au-delà de c, c'est trop tard.
@@ -228,18 +228,18 @@ export const JEUX = {
   },
 
   vote: {
-    nom: 'Balance ton pote', court: 'VOTE', mode: 'ffa', duree: 60,
-    regle: () => 'Qui est le plus capable de… ? Vote en secret. Le plus voté boit !',
+    nom: 'Balance ton pote', court: 'VOTE', mode: 'ffa', duree: 85, QUESTIONS: 4,
+    regle: () => 'Qui est le plus capable de… ? Vote en secret. Quatre questions, et les plus votés boivent !',
     init(S) { S.mg = { n: 0, tot: [0, 0, 0, 0] }; this.question(S); },
     question(S) { const m = S.mg; m.q = VOTES[fresh(S, 'v', VOTES)]; m.v = [-1, -1, -1, -1]; m.e = 'vote'; m.t = 14; S.bot = {}; },
     action(S, i, a) { const m = S.mg, n = a.n | 0; if (a.k !== 'v' || m.e !== 'vote' || n < 0 || n > 3 || n === i) return; if (m.v[i] < 0) S.ev(['urne', i]); m.v[i] = n; },
     tick(S, dt) {
       const m = S.mg; m.t -= dt; if (m.e === 'vote' && m.v.every(v => v >= 0)) m.t = Math.min(m.t, .6); if (m.t > 0) return;
       if (m.e === 'vote') { m.c = [0, 0, 0, 0]; for (const v of m.v) if (v >= 0) m.c[v]++; const h = Math.max(...m.c), top = h ? ALL.filter(i => m.c[i] === h) : []; m.top = top; m.c.forEach((c, i) => { S.j[i].s.voix += c; }); top.forEach(i => { m.tot[i] += h; }); m.e = 'bilan'; m.t = 5; S.ev(['verdict', ...top]); if (top.length === 1) S.dit('verdict', { a: top[0], n: h }, 'rire', 1); else S.dit('partage', {}, 'rire', 1); }
-      else { if (++m.n >= 2) return true; this.question(S); }
+      else { if (++m.n >= this.QUESTIONS) return true; this.question(S); }
     },
     bot(S, i, dt) { const m = S.mg, b = S.bot[i] ||= { t: rnd(1.5, 5) }; if (m.e === 'vote' && m.v[i] < 0 && (b.t -= dt) < 0) this.action(S, i, { k: 'v', n: pick(others(i)) }); },
-    fin(S) { const t = S.mg.tot, perd = {}; ALL.forEach(i => { if (t[i]) perd[i] = Math.min(3, Math.ceil(t[i] / 2)); }); return { perd, v: t.map(n => -n), lb: t.map(n => n + (n > 1 ? ' votes' : ' vote')), gagne: ALL.filter(i => !t[i]) }; },
+    fin(S) { const t = S.mg.tot, perd = {}, bas = Math.min(...t) < Math.max(...t) ? Math.min(...t) : 0; /* le moins voté ne boit pas */ ALL.forEach(i => { if (t[i] > bas) perd[i] = Math.min(3, Math.ceil(t[i] / this.QUESTIONS)); }); return { perd, v: t.map(n => -n), lb: t.map(n => n + (n > 1 ? ' votes' : ' vote')), gagne: ALL.filter(i => t[i] === bas) }; },
   },
 
   pistolets: {
