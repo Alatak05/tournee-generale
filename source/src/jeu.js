@@ -33,7 +33,8 @@ export class Jeu {
   lire() { return 1.2 + this.S.dire.t.length / 16; }
   va(ph, t = DUREE[ph]) { const S = this.S; S.ph = ph; S.left = t; S.att = 0; for (const j of S.j) j.pret = 0; }
   // Essai solo : lance tout de suite le mini-jeu choisi.
-  choisit(jeu) { const S = this.S, m = JEUX[jeu].mode; S.r = Math.min(S.nb - 1, Math.max(0, S.r)); Object.assign(S.prog[S.r], { jeu, seul: m === 'solo' ? (Math.random() < .5 ? 0 : 1 + Math.random() * 3 | 0) : -1, eq: m === 'duo' ? pick(PAIRES) : null, plus: 0 }); S.r--; this.manche(); }
+  // « Essayer » : un mini-jeu, ou une tournée générale (« +2 », « +5 »), après laquelle la manche reprend son cours.
+  choisit(jeu) { const S = this.S; S.r = Math.min(S.nb - 1, Math.max(0, S.r)); if (jeu[0] === '+') { S.prog[S.r].plus = [+jeu]; S.r--; return this.manche(); } const m = JEUX[jeu].mode; Object.assign(S.prog[S.r], { jeu, seul: m === 'solo' ? (Math.random() < .5 ? 0 : 1 + Math.random() * 3 | 0) : -1, eq: m === 'duo' ? pick(PAIRES) : null, plus: 0 }); S.r--; this.manche(); }
   humain(i) { const j = this.S.j[i]; return !j.bot && !j.parti; }
   // Ceux qui doivent boire et n'ont pas encore appuyé.
   assoiffes() { const S = this.S; return ALL.filter(i => (S.du[i] || S.or.includes(i)) && !S.fait[i]); }
